@@ -10,9 +10,9 @@
 
 结合原厂图纸中的注释可得知：
 
-> 7-bit I2C Address TP Touch IC = 0x48
-> 7-bit I2C Address Haptic Motor Dr = 0x43
-> 7-bit I2C Address Synaptic Touch Controller = 0x2C
+> 7-bit I2C Address TP Touch IC = 0x48<br>
+> 7-bit I2C Address Haptic Motor Dr = 0x43<br>
+> 7-bit I2C Address Synaptic Touch Controller = 0x2C<br>
 
 最后可以基本确定可以破解的地址是`0x2c`或者`0x48`。
 
