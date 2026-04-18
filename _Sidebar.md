@@ -2,7 +2,7 @@
   - [README_CN](README_CN)
   - [硬件](硬件)
   - 设备实现
-    - [HID破解](HID破解)
+    - [HID Descriptor破解](HID%20Descriptor破解)
   - 关于2.4G无线模式
     - [简介](简介)
     - [使用说明](使用说明)
