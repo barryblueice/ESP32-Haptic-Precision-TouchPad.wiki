@@ -1,0 +1,51 @@
+- 简体中文/Simplified Chinese
+  - [README_CN](README_CN)
+  - [硬件](硬件)
+  - 设备实现
+    - [手势识别](手势识别)
+    - [触摸板选型](触摸板选型)
+    - [I2C Over HID、USB HID](I2C%20Over%20HID%E3%80%81USB%20HID)
+    - [ESP32](ESP32)
+    - [ELAN TrackPad](ELAN%20TrackPad)
+    - [Goodix TouchPad](Goodix%20TrackPad)
+    - [HID报文与触摸事件上报](HID报文与触摸事件上报)
+    - [标志位处理](标志位处理)
+    - [优化](优化)
+    - [鼠标兼容模式](鼠标兼容模式)
+    - [精确式触摸板&鼠标的模式切换](精确式触摸板&鼠标的模式切换)
+    - [系统调优指南](系统调优指南)
+    - [参考资料](参考资料)
+  - 关于2.4G无线模式
+    - [简介](简介)
+    - [使用说明](使用说明)
+    - [通信协议简介](通信协议简介)
+    - [通信逻辑](通信逻辑)
+  - 关于HID Descriptor
+    - [ELAN TouchPad](ELAN%20TouchPad)
+    - [Goodix TouchPad](Goodix%20TouchPad)
+
+- 英语/English
+  - [README](README)
+  - [Hardware](Hardware)
+  - Application
+    - [Gesture Recognition](Gesture%20Recognition)
+    - [TouchPad Choosing](TouchPad%20Choosing)
+    - [I2C Over HID、USB HID](I2C%20Over%20HID%20and%20USB%20HID)
+    - [ESP32](About%20ESP32)
+    - [ELAN TrackPad](About%20ELAN%20TrackPad)
+    - [Goodix TouchPad](About%20Goodix%20TrackPad)
+    - [HID Report and Touch Event Reporting](HID%20Report%20and%20Touch%20Event%20Reporting)
+    - [Flags](Flags)
+    - [Optimization](Optimization)
+    - [Mouse Compatible Mode](Mouse%20Compatible%20Mode)
+    - [Mode Switching between PTP & Mouse](Mode%20Switching%20between%20PTP%20&%20Mouse)
+    - [System Tuning Guidelines](System%20Tuning%20Guidelines)
+    - [Reference](Reference)
+  - About 2.4G Wireless Mode
+    - [Introduction](Introduction)
+    - [Setup & Configuration](Setup%20&%20Configuration)
+    - [Communication Protocol](Communication%20Protocol)
+    - [Protocol Communication Logic](Protocol%20Communication%20Logic)
+  - About HID Descriptor
+    - [ELAN Touchpad](About%20ELAN%20TouchPad)
+    - [Goodix TouchPad](About%20Goodix%20TouchPad)
