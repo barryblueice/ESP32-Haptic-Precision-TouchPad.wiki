@@ -60,3 +60,5 @@ uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_t
 ***
 
 蓝牙HID大部分沿用了ESP-IDF中的Bluedroid范例代码，在此不再过多阐述。
+
+HID报文构造与上报可见[上一个项目的WiKi](https://github.com/barryblueice/ESP32-Precision-TouchPad/wiki/HID%E6%8A%A5%E6%96%87%E4%B8%8E%E8%A7%A6%E6%91%B8%E4%BA%8B%E4%BB%B6%E4%B8%8A%E6%8A%A5)。
