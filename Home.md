@@ -72,13 +72,6 @@ Also include a HP fingerprint module, in order to support fingerprint for Window
 
 ***
 
-# About Solution Implementation
-
-~~Please go to [wiki page](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/wiki) for further detail.~~<br>
-Wiki still under construction.
-
-***
-
 # Related derivative projects:
 
  - ESP32 Precision TouchPad - Previous project about hacking ELAN & Goodix TouchPad. [Link](https://github.com/barryblueice/ESP32-Precision-TouchPad)
