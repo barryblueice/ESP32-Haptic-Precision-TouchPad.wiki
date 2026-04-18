@@ -20,3 +20,5 @@ offset + 5 : Z low（或 pressure）
 offset + 6 : Z high / major
 offset + 7 : minor
 ```
+
+status可以用于Tip标志位处理。标志位解析可见[上代项目WiKi](https://github.com/barryblueice/ESP32-Precision-TouchPad/wiki/%E6%A0%87%E5%BF%97%E4%BD%8D%E5%A4%84%E7%90%86)。
