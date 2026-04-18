@@ -18,9 +18,9 @@ Also include a HP fingerprint module, in order to support fingerprint for Window
 > [!CAUTION]
 > Hardware & software only support the models of the touchpad mentioned above, untested touchpad models may be incompatible. <br>Use of such models can lead to driver failure or permanent hardware damage caused by short circuits!
 
-#### **Application:**
+#### **Application**
 
- - **TouchPad Main PCB:**
+ - **TouchPad Main PCB**
 
 <img width="1000" height="680" alt="image" src="https://github.com/user-attachments/assets/5b6872fd-f712-44a8-9dfa-73c060ba20b4" />
 
@@ -34,12 +34,12 @@ Also include a HP fingerprint module, in order to support fingerprint for Window
 
 ***
 
-# TODO List:
-  ## Hardware:
+# TODO List
+  ## Hardware
   - [x] PCB Design
   - [ ] Appearance Design (Modeling by SOLIDWORKS)
 
-  ## Software:
+  ## Software
   - [x] Recognized as a Microsoft Precision TouchPad
   - [x] **Switching From Mouse Mode (Only One Finger) to Absolute Mode (Supported Multi Finger)**
   - [x] Single Touch Support
@@ -56,12 +56,12 @@ Also include a HP fingerprint module, in order to support fingerprint for Window
     - [ ] PTP Mode
   - [ ] Hacking on Haptic Sensitivity Adjustment Principle
 
-# Current Issues:
+# Current Issues
  - Feedback adjustment may not support by Windows 11 original setting. It may need third-party setting software to config.
  - Windows has recieved HID report, but most of gestures are unavailable, only a few gesture like 4 fingers tap can trigger.<br>
  Also, Windows Setting for PTP is unavailable under BLE mode.
 
-# Current Support System (already tested):
+# Current Support System (already tested)
 
  - Windows XP (Mouse Mode);
  - Windows 7 (Mouse Mode);
@@ -72,7 +72,7 @@ Also include a HP fingerprint module, in order to support fingerprint for Window
 
 ***
 
-# Related derivative projects:
+# Related derivative projects
 
  - ESP32 Precision TouchPad - Previous project about hacking ELAN & Goodix TouchPad. [Link](https://github.com/barryblueice/ESP32-Precision-TouchPad)
  - R-SODIUM Precision TouchPad Configurator - GUI Manager for R-SODIUM Precision TouchPad Product series. [Link](https://github.com/barryblueice/R-SODIUM-Precision-TouchPad-Configurator)
