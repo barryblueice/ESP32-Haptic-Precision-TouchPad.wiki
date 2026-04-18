@@ -1,9 +1,10 @@
 - 简体中文/Simplified Chinese
   - [README_CN](README_CN)
   - [硬件](硬件)
-  - 设备实现
+  - 触摸板破解
     - [HID Descriptor破解](HID%20Descriptor破解)
     - [HID报文&触摸板运行模式破解](HID报文&触摸板运行模式破解)
+    - [HID报文解析](HID报文解析)
   - 关于2.4G无线模式
     - [简介](简介)
     - [使用说明](使用说明)
