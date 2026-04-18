@@ -14,9 +14,9 @@
 > 7-bit I2C Address Haptic Motor Dr = 0x43
 > 7-bit I2C Address Synaptic Touch Controller = 0x2C
 
-最后可以基本确定可以破解的地址是0x2c或者0x48。
+最后可以基本确定可以破解的地址是`0x2c`或者`0x48`。
 
-参考其他项目源码后尝试写入Synaptics常见的HID描述符寄存器地址，最后在0x2c下0x0021处获取到了HID Descriptor：
+参考其他项目源码后尝试写入Synaptics常见的HID描述符寄存器地址，最后在`0x2c`下`0x0021`处获取到了HID Descriptor：
 
 ```c
 
