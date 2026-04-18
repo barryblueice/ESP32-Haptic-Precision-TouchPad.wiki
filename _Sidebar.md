@@ -3,7 +3,7 @@
   - [硬件](硬件)
   - 设备实现
     - [HID Descriptor破解](HID%20Descriptor破解)
-    - [Mouse Mode&PTP Mode破解](Mouse%20Mode&PTP%20Mode破解)
+    - [HID报文&触摸板运行模式破解](HID报文&触摸板运行模式破解)
   - 关于2.4G无线模式
     - [简介](简介)
     - [使用说明](使用说明)
