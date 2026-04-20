@@ -6,7 +6,7 @@ Raw Data: 06 00 02 00 17 d8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0
 Raw Data: 06 00 02 00 09 ea 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 
-Mouse Mode的报文非常简单，第4位为`MOUSE_X`，第5位为`MOUSE_Y`：
+Mouse Mode的报文非常简单，第三位为`Mouse Button`，第4位为`MOUSE_X`，第5位为`MOUSE_Y`：
 
 ```c
 mouse_msg.buttons = tp_packet[3];
