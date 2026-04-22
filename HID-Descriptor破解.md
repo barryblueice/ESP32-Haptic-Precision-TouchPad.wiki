@@ -20,8 +20,7 @@
 
 ```c
 
-esp_err_t tp_read(uint16_t reg, uint8_t *data, size_t len)
-{
+esp_err_t tp_read(uint16_t reg, uint8_t *data, size_t len) {
     uint8_t reg_buf[2] = {
         reg & 0xFF,
         reg >> 8
@@ -33,8 +32,7 @@ esp_err_t tp_read(uint16_t reg, uint8_t *data, size_t len)
                                        100);
 }
 
-void probe_hid_descriptor(void)
-{
+void probe_hid_descriptor(void) {
     uint8_t buf[1024];
 
     if (tp_read(0x0021, buf, 1024) == ESP_OK) {
