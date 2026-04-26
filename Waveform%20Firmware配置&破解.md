@@ -1,1 +1,0 @@
-根据[CS40L25 MCU Driver User Guide](https://github.com/CirrusLogic/mcu-drivers/blob/master/cs40l25/AN0511R1_CS40L25_MCU_Driver_User_Guide.pdf)可知，ROM模式下虽然能振动但是能调的参数有限，如果需要详细调参，需要通过`firmware_converter.py`将`waveform firmware (.wmfw)`和配套的`.bin`固件转为`cs40l25_fw_img.c`和`cs40l25_fw_img.h`，后续通过ESP32将`fw_img`写入`CS40L25`后才能获得更好的振动反馈行为。
