@@ -29,6 +29,7 @@
 
 ### 📂 其他资源
 - 📚 [[参考资料汇总|参考资料]]
+- 📄 [[项目中用到的HID Descriptor|HID%20Descriptor]]
 ---
 
 ### 📡 2.4G Wireless (EN)
