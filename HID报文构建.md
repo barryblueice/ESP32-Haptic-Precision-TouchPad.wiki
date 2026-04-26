@@ -1,10 +1,11 @@
-与上代项目相同。
+Mouse HID报文直接按照标准格式来就行，但是Original Mouse Mode只有X、Y和Button，没有Wheel位。触摸板在Original Mouse Mode下不支持滚轮。
 
-Mouse HID报文直接按照标准格式来就行，但是只有X、Y和Button，没有Wheel位。触摸板在Mouse Mode下不支持滚轮。
+PTP Simulated Mouse Mode定义了滚轮和笔用于模拟鼠标滚轮操作。
 
 PTP HID报文定义了5个手指，其中一个手指如下：
 
 ```c
+// -------- Finger 0 --------
 0x09, 0x22,                         // USAGE (Finger)
 0xA1, 0x02,                         // COLLECTION (Logical)
 
@@ -50,6 +51,15 @@ PTP HID报文定义了5个手指，其中一个手指如下：
 0x95, 0x01,                         // REPORT_COUNT (1)
 0x81, 0x02,                         // INPUT (Data,Var,Abs)
 
+// ---- Pressure ----
+0x05, 0x0D,                         // USAGE_PAGE (Digitizers)
+0x09, 0x30,                         // USAGE (Tip Pressure)
+0x15, 0x00,                         // LOGICAL_MINIMUM (0)
+0x26, 0xFF, 0x00,                   // LOGICAL_MAXIMUM (255)
+0x75, 0x08,                         // REPORT_SIZE (8)
+0x95, 0x01,                         // REPORT_COUNT (1)
+0x81, 0x02,                         // INPUT (Data,Var,Abs)
+
 0xC0,                               // END_COLLECTION
 ```
 
@@ -62,6 +72,7 @@ typedef struct {
     uint8_t tip_switch;
     uint8_t contact_id;
     uint8_t confidence;
+    uint8_t pressure_z;
 } tp_finger_t;
 
 typedef struct {
@@ -71,14 +82,27 @@ typedef struct {
     uint16_t scan_time;
 } tp_multi_msg_t;
 
+typedef struct {
+    uint16_t last_x[5];
+    uint16_t last_y[5];
+    float remainder_x;
+    float remainder_y;
+    uint32_t last_click_time;
+    bool is_scrolling;
+} ptp_simulated_mouse_msg_t;
+
 typedef struct __attribute__((packed)) {
     uint8_t buttons;
     int8_t  x;
     int8_t  y;
+    #if CONFIG_PTP_SIMULATED_MOUSE_MODE
+    int8_t  wheel;
+    int8_t  pan;
+    #endif
 } mouse_msg_t;
 ```
 
-需要注意的是我手上这块触摸板的X轴正常，Y轴需要进行反转：
+关于XY坐标轴计算，有一点需要注意就是触摸板的Y轴是翻转的，需要通过计算将Y轴再次翻转为正常状态。
 
 ```c
 for (int id = 0; id < 5; id++) {
