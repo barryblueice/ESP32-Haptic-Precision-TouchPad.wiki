@@ -31,7 +31,7 @@
 - [[压力获取|压力获取]]
 - [[Haptic马达原理|Haptic马达原理]]
 - [[CS40L25预开发配置|CS40L25预开发配置]]
-- [[Waveform Firmware破解|Waveform%20Firmware破解]]
+- [[Waveform Firmware配置&破解|Waveform%20Firmware配置&破解]]
 - [[压感系统端适配|压感系统端适配]]
 
 ### 📂 其他资源
