@@ -41,7 +41,7 @@
 
   ## Software:
   - [x] Microsoft精确式触摸板握手
-  - [x] **从Mouse Mode (仅支持单指) 切换到Absolute Mode (支持多指) **
+  - [x] **从Mouse Mode (仅支持单指) 切换到Absolute Mode (支持多指)**
   - [x] 单指触摸支持
   - [x] 多指触摸支持
     - [x] 多指滑动手势支持
