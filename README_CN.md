@@ -1,5 +1,3 @@
-[英文](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/blob/main/README.md) | [简体中文](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/blob/main/README_CN.md)
-
 # **这是什么？**
 
 又一个触摸板破解项目。基于ESP32-S3 + Surface Laptop Studio 1964 Synaptics TouchPad。
