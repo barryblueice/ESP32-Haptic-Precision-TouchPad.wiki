@@ -1,4 +1,4 @@
-HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)类似，但是单个手指定义如下：
+HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)类似，但是单个手指定义如下: 
 
 ```
 // -------- Finger 0 --------
@@ -62,7 +62,7 @@ HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision
 
 其中`Tip Pressure`为压力字段定义。
 
-同时还要定义触觉反馈描述符，描述符内容如下：
+同时还要定义触觉反馈描述符，描述符内容如下: 
 
 ```c
 0x85, 0x41,                         // ReportId(65)
@@ -211,7 +211,7 @@ HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision
 
 这一个项目的USB与上一代采用了同样的方案，即HID多端口 (自定义设备+触摸板+鼠标) 。
 
-所以直接集合起来给tinyusb：
+所以直接集合起来给tinyusb: 
 
 ```c
 uint8_t const desc_configuration[] = {
@@ -231,7 +231,7 @@ tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
 ```
 
-REPORTID也要添加对应的回调：
+REPORTID也要添加对应的回调: 
 
 ```c
 uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type, uint8_t *buffer, uint16_t reqlen) {

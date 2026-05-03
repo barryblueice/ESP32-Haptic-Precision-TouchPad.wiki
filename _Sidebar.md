@@ -7,7 +7,7 @@
 ### 🛠️ 快速入门
 - 📖 [[项目硬件说明|硬件说明]]
 - ⚙️ [[项目编译设置|编译设置]]
-- 🖱️ [[PTP 模拟鼠标模式说明|PTP%20Simulated%20Mouse%20Mode说明]]
+- 🖱️ [[PTP 模拟鼠标模式说明|PTP-Simulated-Mouse-Mode说明]]
 
 ---
 
@@ -15,7 +15,7 @@
 > [!IMPORTANT]
 > **开发必读内容**
 #### 1️⃣ 触摸板破解
-- [[HID Descriptor 破解|HID%20Descriptor破解]]
+- [[HID Descriptor 破解|HID-Descriptor破解]]
 - [[报文 & 运行模式破解|HID报文&触摸板运行模式破解]]
 - [[HID 报文解析|HID报文解析]]
 
@@ -41,9 +41,9 @@
 ---
 
 ### 🛠️  Quick Start
-- 📖 [[Hardware Guide|Hardware%20Guide]]
-- ⚙️ [[Project Compile Option|Project%20Compile%20Option]]
-- 🖱️ [[PTP Simulated Mouse Guide|PTP%20Simulated%20Mouse%20Mode%20Guide]]
+- 📖 [[Hardware Guide|Hardware-Guide]]
+- ⚙️ [[Project Compile Option|Project-Compile-Option]]
+- 🖱️ [[PTP Simulated Mouse Guide|PTP-Simulated-Mouse-Mode-Guide]]
 
 ---
 
@@ -51,26 +51,26 @@
 > [!IMPORTANT]
 > **Must-Read for Development**
 #### 1️⃣ Hacking Touchpad
-- [[HID Descriptor Hacking|HID%20Descriptor%20Hacking]]
-- [[HID Report & Mode Hacking|HID%20Report%20&%20Mode%20Hacking]]
-- [[HID Report Analyze|HID%20Report%20Analyze]]
+- [[HID Descriptor Hacking|HID-Descriptor-Hacking]]
+- [[HID Report & Mode Hacking|HID-Report-&-Mode-Hacking]]
+- [[HID Report Analyze|HID-Report-Analyze]]
 
 #### 2️⃣ Translation Layer Construction
-- [[HID Descriptor Build|HID%20Descriptor%20Build]]
-- [[HID Report Build|HID%20Report%20Build]]
-- [[Tip & Confidence|Tip%20&%20Confidence]]
-- [[Capability%20Support|Capability%20Support]]
-- [[Optimization Algorithm|Optimization%20Algorithm]]
-- [[Optimization%20for%20system|Optimization for system]]
+- [[HID Descriptor Build|HID-Descriptor-Build]]
+- [[HID Report Build|HID-Report-Build]]
+- [[Tip & Confidence|Tip-&-Confidence]]
+- [[Capability-Support|Capability-Support]]
+- [[Optimization Algorithm|Optimization-Algorithm]]
+- [[Optimization-for-system|Optimization for system]]
 
 #### 3️⃣ Haptic Principle
-- [[Pressure Value|Pressure%20Value]]
-- [[Haptic Motor|Haptic%20Motor]]
-- [[CS40L25 pre-Development|CS40L25%20pre-Development]]
-- [[Waveform Firmware Configuration Hacking|Waveform%20Firmware%20Configuration%20Hacking]]
-- [[WMFW Content Comparing|The%20correspondence%20between%20the%20original%20content%20and%20the%20newly%20added%20packaging]]
-- [[Haptic For System|Haptic%20For%20System]]
+- [[Pressure Value|Pressure-Value]]
+- [[Haptic Motor|Haptic-Motor]]
+- [[CS40L25 pre-Development|CS40L25-pre-Development]]
+- [[Waveform Firmware Configuration Hacking|Waveform-Firmware-Configuration-Hacking]]
+- [[WMFW Content Comparing|The-correspondence-between-the-original-content-and-the-newly-added-packaging]]
+- [[Haptic For System|Haptic-For-System]]
 
 ### 📂 Other Resource
 - 📚 [[Reference|Reference]]
-- 📄 [[HID Descriptor In project|HID%20Descriptor]]
+- 📄 [[HID Descriptor In project|HID-Descriptor]]

@@ -2,7 +2,7 @@ Mouse HID报文直接按照标准格式来就行，但是Original Mouse Mode只�
 
 PTP Simulated Mouse Mode定义了滚轮和笔用于模拟鼠标滚轮操作。
 
-PTP HID报文定义了5个手指，其中一个手指如下：
+PTP HID报文定义了5个手指，其中一个手指如下: 
 
 ```c
 // -------- Finger 0 --------
@@ -63,7 +63,7 @@ PTP HID报文定义了5个手指，其中一个手指如下：
 0xC0,                               // END_COLLECTION
 ```
 
-通过下面的信息结构体格式构造并发送：
+通过下面的信息结构体格式构造并发送: 
 
 ```c
 typedef struct {

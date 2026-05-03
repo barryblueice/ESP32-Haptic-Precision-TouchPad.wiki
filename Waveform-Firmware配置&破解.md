@@ -5,11 +5,11 @@
 逆向的方法可能不完全正确，因为触发的Click手感与实际体验的不同。<br>
 这里仅提供一种猜测用的逆向方案。
 
-首先通过LessMSI提取出Haptic用固件`SurfaceTouchpadHaptic_2.9.139.bin`并保存：
+首先通过LessMSI提取出Haptic用固件`SurfaceTouchpadHaptic_2.9.139.bin`并保存: 
 
 <img width="577" height="410" alt="image" src="https://github.com/user-attachments/assets/6bf95c89-2d5e-4d4f-b8de-3e465a340dae" />
 
-接着从`UEFI/FMP capsule`提取出`payload`：
+接着从`UEFI/FMP capsule`提取出`payload`: 
 
 ```python
 import argparse
@@ -184,14 +184,14 @@ if __name__ == "__main__":
     main(sys.argv)
 ```
 
-通过以上程序得到的payload相关信息：
+通过以上程序得到的payload相关信息: 
 
->- capsule header大小：`0x20`<br>
+>- capsule header大小: `0x20`<br>
 - `payload_item_count=1`<br>
 - `payload_0.bin`是真正的固件payload<br>
 - `update_image_type_id=0c7bb439-599a-4b49-ba8b-083d98102638`
 
-然后从`payload_0.bin`去掉私有头，得到 `body_after_header.bin`：
+然后从`payload_0.bin`去掉私有头，得到 `body_after_header.bin`: 
 
 ```python
 import argparse
@@ -354,40 +354,40 @@ if __name__ == "__main__":
     main(sys.argv)
 ```
 
-获得到的信息：
+获得到的信息: 
 
-> - 私有头长度：`0x818`<br>
-- `body_after_header.bin`大小：`0x193FF`<br>
+> - 私有头长度: `0x818`<br>
+- `body_after_header.bin`大小: `0x193FF`<br>
 - 在payload早期位置还能看到一个很小的ASN.1 / PKCS#7样式片段，但它不是主haptic代码体。
 
-从现有分析结果可以确认三个主区：
+从现有分析结果可以确认三个主区: 
 
 - `directory_xm`: `0x0F60..0x19FF`
 - `region_a_pm`: `0x1A00..0x7FFF`
 - `region_b_pm`: `0x8000..0x193FE`
 
-这三个区体现在：
+这三个区体现在: 
 
 - `directory_xm`
 - `region_a_pm`
 - `region_b_pm`
 
-目录区里的两个关键桥接对象：
+目录区里的两个关键桥接对象: 
 
 - `BRIDGE_SAC_1330`
 - `BRIDGE_AC_1340`
 
-一个关键聚合对象：
+一个关键聚合对象: 
 
 - `TAIL_AI_1380`
 
-可以得知：
+可以得知: 
 
 - `0x1330` 明确桥到 `0x8000` 和 `0xC000`
 - `0x1340` 延续桥链并携带 `0x1C00 / 0x1F2C00 / 0xF010`
 - `0x1380` 是大型 `AI` 聚合对象，统一引用桥接对象和 PM 锚点
 
-将这些原始区域原样导出，同时新增一个兼容性的pseudo `WMFW`外壳：
+将这些原始区域原样导出，同时新增一个兼容性的pseudo `WMFW`外壳: 
 
 ```python
 import argparse

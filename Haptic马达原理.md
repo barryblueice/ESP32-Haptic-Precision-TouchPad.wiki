@@ -1,4 +1,4 @@
-Haptic马达原理图：
+Haptic马达原理图: 
 
 > [!TIP]
 这张图由Gemini生成，最终以实物为准。

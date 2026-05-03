@@ -1,6 +1,6 @@
 触摸板的触摸报文同样通过`0x2c`发送。
 
-与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)的触摸板相同，在RESET后触摸板默认为鼠标模式：
+与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)的触摸板相同，在RESET后触摸板默认为鼠标模式: 
 
 ```
 Raw Data: 06 00 02 00 09 ef 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 
@@ -11,7 +11,7 @@ Raw Data: 06 00 02 00 0a ea 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0
 Raw Data: 06 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 
-通过以下代码读取：
+通过以下代码读取: 
 
 ```c
 void read_touch_task(void *pvParameters)
@@ -57,7 +57,7 @@ static NTSTATUS rmi_set_mode(PSYNA_CONTEXT pDevice, uint8_t mode) {
 }
 ```
 
-由前面的HID Descriptor可得知`RMI_SET_RMI_MODE_REPORT_ID`为0x0f，最后构造一下得到了这个：
+由前面的HID Descriptor可得知`RMI_SET_RMI_MODE_REPORT_ID`为0x0f，最后构造一下得到了这个: 
 
 ```
 esp_err_t touchpad_mode_set(bool is_ptp_mode) {
@@ -82,7 +82,7 @@ esp_err_t touchpad_mode_set(bool is_ptp_mode) {
 
 通过这个函数可以成功的使触摸板进入Mouse Mode/PTP Mode。
 
-激活PTP Mode后报文如下 (长度约64字节) ：
+激活PTP Mode后报文如下 (长度约64字节) : 
 
 ```
 Raw Data: 40 00 0c 18 01 ba 03 8c 02 48 06 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 

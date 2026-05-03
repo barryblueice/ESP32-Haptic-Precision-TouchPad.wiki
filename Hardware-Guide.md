@@ -30,17 +30,17 @@ Fingerprint solution is from Dell G7 7500/7700 Goodix Fingerprint module. Here i
 
 <img width="975" height="795" alt="image" src="https://github.com/user-attachments/assets/538ad76b-d73b-4ebf-a51f-06c263b05b55" />
 
-ESP32-S3、CP2102 and fingerprint module was connet to HOST by USB2513B, 3-Port USB 2.0 Hi-Speed Hub Controller.
+ESP32-S3, CP2102 and fingerprint module was connet to HOST by USB2513B, 3-Port USB 2.0 Hi-Speed Hub Controller.
 
 <img width="846" height="1077" alt="image" src="https://github.com/user-attachments/assets/30d8d928-f27a-42fa-99cb-9ef104d55a84" />
 
 ***
 
-Haptic Motor Power Solution is MP28167GQ-A-Z, 2.8V-22V input, 3A current output、4 channel Buck-Boost Converter. 
+Haptic Motor Power Solution is MP28167GQ-A-Z, 2.8V-22V input, 3A current output, 4 channel Buck-Boost Converter. 
 
 <img width="800" height="567" alt="image" src="https://github.com/user-attachments/assets/b01c705b-089d-4adb-b876-b5d45b12718b" />
 
-Two power solution of 3.3V from Texas Instruments TLV62585 was applicated. ESP32-S3+TouchPad share a load from TLV62585，USB2513B、fingerprint module and CP2102 shared anothers.
+Two power solution of 3.3V from Texas Instruments TLV62585 was applicated. ESP32-S3+TouchPad share a load from TLV62585，USB2513B, fingerprint module and CP2102 shared anothers.
 
 <img width="800" height="387" alt="image" src="https://github.com/user-attachments/assets/c9399fd0-b769-40dd-aa83-d34562638eb7" />
 
