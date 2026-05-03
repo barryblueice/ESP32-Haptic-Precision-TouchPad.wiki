@@ -1,5 +1,3 @@
-[English](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/blob/main/README.md) | [Simplified Chinese](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/blob/main/README_CN.md)
-
 # **What's This?**
 
 Another touchpad hacking project, based on ESP32-S3 + Surface Laptop Studio 1964 Synaptics TouchPad.
