@@ -82,7 +82,7 @@ esp_err_t touchpad_mode_set(bool is_ptp_mode) {
 
 通过这个函数可以成功的使触摸板进入Mouse Mode/PTP Mode。
 
-激活PTP Mode后报文如下（长度约64字节）：
+激活PTP Mode后报文如下 (长度约64字节) ：
 
 ```
 Raw Data: 40 00 0c 18 01 ba 03 8c 02 48 06 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 

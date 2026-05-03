@@ -35,9 +35,9 @@ offset + 1 : X low
 offset + 2 : X high
 offset + 3 : Y low
 offset + 4 : Y high
-offset + 5 : Z low（pressure）
-offset + 6 : Touching area major （猜测）
-offset + 7 : Touching area minor （猜测）
+offset + 5 : Z low (pressure) 
+offset + 6 : Touching area major  (猜测) 
+offset + 7 : Touching area minor  (猜测) 
 ```
 
 status可以用于Tip标志位处理。标志位解析可见[上代项目WiKi](https://github.com/barryblueice/ESP32-Precision-TouchPad/wiki/%E6%A0%87%E5%BF%97%E4%BD%8D%E5%A4%84%E7%90%86)。

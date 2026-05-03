@@ -41,15 +41,15 @@
 
   ## Software:
   - [x] Microsoft精确式触摸板握手
-  - [x] **从Mouse Mode (仅支持单指) 切换到Absolute Mode（支持多指）**
+  - [x] **从Mouse Mode (仅支持单指) 切换到Absolute Mode (支持多指) **
   - [x] 单指触摸支持
   - [x] 多指触摸支持
     - [x] 多指滑动手势支持
     - [x] 单指Tap支持
     - [x] 多指Tap支持
-  - [ ] 物理按键支持（左键 & 右键）
+  - [ ] 物理按键支持 (左键 & 右键) 
   - [x] 添加新的HID端口以支持Mouse Mode兼容<br>
-        （对于部分不支持PTP的老系统/BIOS可用，例如Windows 7/Windows XP）
+         (对于部分不支持PTP的老系统/BIOS可用，例如Windows 7/Windows XP) 
   - [x] 2.4G无线模式支持
   - [x] 蓝牙无线模式支持
     - [x] Mouse Mode
@@ -62,14 +62,14 @@
 同时，在蓝牙模式下目前Windows依旧不支持PTP设置。
  - 蓝牙模式下暂时不支持PTP/Mouse Mode切换，所以目前默认只使用BLE Mouse模式。
 
-# 目前支持的系统（已经过测试）：
+# 目前支持的系统 (已经过测试) ：
 
- - Windows XP （鼠标模式）；
- - Windows 7 （鼠标模式）；
- - Windows 10/11（精确式触摸板模式）；
- - Ubuntu 22.04及更新版本系统（精确式触摸板模式）；
- - Color OS 17 （基于Android 16），测试设备为一加Ace2（精确式触摸板模式）；
- - HP / MSI BIOS（鼠标模式）
+ - Windows XP  (鼠标模式) ；
+ - Windows 7  (鼠标模式) ；
+ - Windows 10/11 (精确式触摸板模式) ；
+ - Ubuntu 22.04及更新版本系统 (精确式触摸板模式) ；
+ - Color OS 17  (基于Android 16) ，测试设备为一加Ace2 (精确式触摸板模式) ；
+ - HP / MSI BIOS (鼠标模式) 
 
 ***
 

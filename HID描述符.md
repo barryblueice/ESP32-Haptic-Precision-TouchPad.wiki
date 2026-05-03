@@ -209,7 +209,7 @@ HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision
 
 ***
 
-这一个项目的USB与上一代采用了同样的方案，即HID多端口（自定义设备+触摸板+鼠标）。
+这一个项目的USB与上一代采用了同样的方案，即HID多端口 (自定义设备+触摸板+鼠标) 。
 
 所以直接集合起来给tinyusb：
 

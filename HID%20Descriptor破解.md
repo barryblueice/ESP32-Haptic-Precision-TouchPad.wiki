@@ -1,4 +1,4 @@
-自第四代Surface产品开始，Surface开始采用自研的EC控制器SAM（Surface Aggregator Module）。
+自第四代Surface产品开始，Surface开始采用自研的EC控制器SAM (Surface Aggregator Module) 。
 
 在Surface Laptop Studio产品中，触摸板挂在EC控制器下。
 
