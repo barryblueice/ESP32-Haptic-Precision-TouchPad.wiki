@@ -103,12 +103,6 @@
 
 ***
 
-# 关于方案实现：
-
-可前往[wiki page](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/wiki) 了解更多内容。
-
-***
-
 # 相关的衍生计划:
 
  - [ESP32 Precision TouchPad](https://github.com/barryblueice/ESP32-Precision-TouchPad) - 上一代关于ELAN & Goodix TouchPad破解的项目。
