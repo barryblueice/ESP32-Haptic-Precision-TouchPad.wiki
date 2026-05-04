@@ -61,7 +61,7 @@
 - [[Tip & Confidence|Tip-&-Confidence]]
 - [[Capability-Support|Capability-Support]]
 - [[Optimization Algorithm|Optimization-Algorithm]]
-- [[Optimization-for-system|Optimization for system]]
+- [[Optimization for system|Optimization for system]]
 
 #### 3️⃣ Haptic Principle
 - [[Pressure Value|Pressure-Value]]
