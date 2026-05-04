@@ -52,6 +52,7 @@
 > [!IMPORTANT]
 > **Must-Read for Development**
 #### 1️⃣ Hacking Touchpad
+- [[User Manual|User-Manual]]
 - [[HID Descriptor Hacking|HID-Descriptor-Hacking]]
 - [[HID Report & Mode Hacking|HID-Report-&-Mode-Hacking]]
 - [[HID Report Analyze|HID-Report-Analyze]]
