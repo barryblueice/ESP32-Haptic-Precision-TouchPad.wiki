@@ -59,9 +59,9 @@
 - [[HID Descriptor Build|HID-Descriptor-Build]]
 - [[HID Report Build|HID-Report-Build]]
 - [[Tip & Confidence|Tip-&-Confidence]]
-- [[Capability-Support|Capability-Support]]
+- [[Capability Support|Capability-Support]]
 - [[Optimization Algorithm|Optimization-Algorithm]]
-- [[Optimization for system|Optimization for system]]
+- [[Optimization For System|Optimization-For-System]]
 
 #### 3️⃣ Haptic Principle
 - [[Pressure Value|Pressure-Value]]
