@@ -1,6 +1,6 @@
-自第四代Surface产品开始，Surface开始采用自研的EC控制器SAM (Surface Aggregator Module) 。
+自第四代Surface产品开始, Surface开始采用自研的EC控制器SAM (Surface Aggregator Module) 。
 
-在Surface Laptop Studio产品中，触摸板挂在EC控制器下。
+在Surface Laptop Studio产品中, 触摸板挂在EC控制器下。
 
 但触摸板本身依旧采用I2C HID协议与设备通信。
 
@@ -16,7 +16,7 @@
 
 最后可以基本确定可以破解的地址是`0x2c`或者`0x48`。
 
-参考其他项目源码后尝试写入Synaptics常见的HID描述符寄存器地址，最后在`0x2c`下`0x0021`处获取到了HID Descriptor: 
+参考其他项目源码后尝试写入Synaptics常见的HID描述符寄存器地址, 最后在`0x2c`下`0x0021`处获取到了HID Descriptor: 
 
 ```c
 

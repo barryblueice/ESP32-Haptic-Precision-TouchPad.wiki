@@ -1,4 +1,4 @@
-PTP Simulated Mouse Mode通过计算定义了一些手势，用于模拟正常鼠标的使用。
+PTP Simulated Mouse Mode通过计算定义了一些手势, 用于模拟正常鼠标的使用。
 
 ### 轻触手势: 
 
@@ -12,4 +12,4 @@ PTP Simulated Mouse Mode通过计算定义了一些手势，用于模拟正常�
 |手势|名称|说明|备注|
 |:-:|:-:|:-:|:-:|
 |<img width="281" height="285" alt="image" src="https://github.com/user-attachments/assets/7c7ef7b7-f430-438f-beb6-6ba98a39a3de" /> + <img width="240" height="269" alt="image" src="https://github.com/user-attachments/assets/c15a6136-2d48-4af0-9c51-8d91fcf43184" />|单点并拖动|点击两次后再拖动即可多选|/|
-|<img width="279" height="270" alt="image" src="https://github.com/user-attachments/assets/4360991c-ba6c-418d-8ea7-aabbe4206d8c" /> + <img width="240" height="269" alt="image" src="https://github.com/user-attachments/assets/c15a6136-2d48-4af0-9c51-8d91fcf43184" />|双指滑动|鼠标滚轮|可以上下平移，也可以左右平移|
+|<img width="279" height="270" alt="image" src="https://github.com/user-attachments/assets/4360991c-ba6c-418d-8ea7-aabbe4206d8c" /> + <img width="240" height="269" alt="image" src="https://github.com/user-attachments/assets/c15a6136-2d48-4af0-9c51-8d91fcf43184" />|双指滑动|鼠标滚轮|可以上下平移, 也可以左右平移|

@@ -1,4 +1,4 @@
-HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)类似，但是单个手指定义如下: 
+HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)类似, 但是单个手指定义如下: 
 
 ```
 // -------- Finger 0 --------
@@ -62,7 +62,7 @@ HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision
 
 其中`Tip Pressure`为压力字段定义。
 
-同时还要定义触觉反馈描述符，描述符内容如下: 
+同时还要定义触觉反馈描述符, 描述符内容如下: 
 
 ```c
 0x85, 0x41,                         // ReportId(65)
@@ -193,7 +193,7 @@ HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision
 |`0x42`|`Feature`|`15`|Waveform List (5×16bit) + Duration List (5×8bit)|
 |`0x43`|`Output`|`7`|Manual Trigger + Intensity + Repeat Count + Period + Cutoff|
 
-在Haptic项目中，button的触发与[上一代项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)不同。[上一代项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)有单独的`button`标志位，这一代项目需要根据`pressure`阈值计算`button`标志位。
+在Haptic项目中, button的触发与[上一代项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)不同。[上一代项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)有单独的`button`标志位, 这一代项目需要根据`pressure`阈值计算`button`标志位。
 
 `button`开关描述符如下:
 
@@ -209,7 +209,7 @@ HID描述符与[上一个项目](https://github.com/barryblueice/ESP32-Precision
 
 ***
 
-这一个项目的USB与上一代采用了同样的方案，即HID多端口 (自定义设备+触摸板+鼠标) 。
+这一个项目的USB与上一代采用了同样的方案, 即HID多端口 (自定义设备+触摸板+鼠标) 。
 
 所以直接集合起来给tinyusb: 
 
@@ -255,6 +255,6 @@ uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_t
 
 ***
 
-蓝牙HID大部分沿用了ESP-IDF中的Bluedroid范例代码，在此不再过多阐述。
+蓝牙HID大部分沿用了ESP-IDF中的Bluedroid范例代码, 在此不再过多阐述。
 
 HID报文构造与上报可见[上一个项目的WiKi](https://github.com/barryblueice/ESP32-Precision-TouchPad/wiki/HID%E6%8A%A5%E6%96%87%E4%B8%8E%E8%A7%A6%E6%91%B8%E4%BA%8B%E4%BB%B6%E4%B8%8A%E6%8A%A5)。

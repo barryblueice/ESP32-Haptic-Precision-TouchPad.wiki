@@ -18,7 +18,7 @@ In order to best accommodate the original design, a custom base plate needs to b
 
 ***
 
-Controller solution is based on ESP32-S3FH4R2，with intergrated 2.4 GHz Wi-Fi and Bluetooth 5 (LE) .
+Controller solution is based on ESP32-S3FH4R2, with intergrated 2.4 GHz Wi-Fi and Bluetooth 5 (LE) .
 
 <img width="600" height="600" alt="image" src="https://github.com/user-attachments/assets/45e98967-ba23-4a5c-a4f5-1fd72ad17d19" />
 
@@ -40,7 +40,7 @@ Haptic Motor Power Solution is MP28167GQ-A-Z, 2.8V-22V input, 3A current output,
 
 <img width="800" height="567" alt="image" src="https://github.com/user-attachments/assets/b01c705b-089d-4adb-b876-b5d45b12718b" />
 
-Two power solution of 3.3V from Texas Instruments TLV62585 was applicated. ESP32-S3+TouchPad share a load from TLV62585，USB2513B, fingerprint module and CP2102 shared anothers.
+Two power solution of 3.3V from Texas Instruments TLV62585 was applicated. ESP32-S3+TouchPad share a load from TLV62585, USB2513B, fingerprint module and CP2102 shared anothers.
 
 <img width="800" height="387" alt="image" src="https://github.com/user-attachments/assets/c9399fd0-b769-40dd-aa83-d34562638eb7" />
 

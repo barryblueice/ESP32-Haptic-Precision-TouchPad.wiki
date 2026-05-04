@@ -1,6 +1,6 @@
 触摸板的触摸报文同样通过`0x2c`发送。
 
-与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)的触摸板相同，在RESET后触摸板默认为鼠标模式: 
+与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)的触摸板相同, 在RESET后触摸板默认为鼠标模式: 
 
 ```
 Raw Data: 06 00 02 00 09 ef 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 
@@ -40,13 +40,13 @@ void read_touch_task(void *pvParameters)
 
 ```
 
-Synaptics的激活方法与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)的触摸板类似，都是需要一个Magic Pack来激活PTP模式。
+Synaptics的激活方法与[上一个项目](https://github.com/barryblueice/ESP32-Precision-TouchPad)的触摸板类似, 都是需要一个Magic Pack来激活PTP模式。
 
-与ELAN和Goodix触摸板不同的是，Synaptics需要对对应的寄存器写入正确的激活指令。
+与ELAN和Goodix触摸板不同的是, Synaptics需要对对应的寄存器写入正确的激活指令。
 
-如果寄存器不对，Synaptics会默认无视该指令并保持当前模式不变。
+如果寄存器不对, Synaptics会默认无视该指令并保持当前模式不变。
 
-如果寄存器正确但激活指令不对，Synaptics会进入失效模式，即INT引脚强制拉低并只有00。
+如果寄存器正确但激活指令不对, Synaptics会进入失效模式, 即INT引脚强制拉低并只有00。
 
 Magic Pack和对应的寄存器地址我最后在[crostouchpad4-synaptics](https://github.com/coolstar/crostouchpad4-synaptics)项目的[rmi.c](https://github.com/coolstar/crostouchpad4-synaptics/blob/master/crostouchpad/rmi.c#L7)找到了。
 
@@ -57,7 +57,7 @@ static NTSTATUS rmi_set_mode(PSYNA_CONTEXT pDevice, uint8_t mode) {
 }
 ```
 
-由前面的HID Descriptor可得知`RMI_SET_RMI_MODE_REPORT_ID`为0x0f，最后构造一下得到了这个: 
+由前面的HID Descriptor可得知`RMI_SET_RMI_MODE_REPORT_ID`为0x0f, 最后构造一下得到了这个: 
 
 ```
 esp_err_t touchpad_mode_set(bool is_ptp_mode) {

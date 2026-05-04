@@ -1,8 +1,8 @@
-根据[CS40L25 MCU Driver User Guide](https://github.com/CirrusLogic/mcu-drivers/blob/master/cs40l25/AN0511R1_CS40L25_MCU_Driver_User_Guide.pdf)可知，ROM模式下虽然能振动但是能调的参数有限，如果需要详细调参，需要通过`firmware_converter.py`将`waveform firmware (.wmfw)`和配套的`.bin`固件转为`cs40l25_fw_img.c`和`cs40l25_fw_img.h`，后续通过ESP32将`fw_img`写入`CS40L25`后才能获得更好的振动反馈行为。
+根据[CS40L25 MCU Driver User Guide](https://github.com/CirrusLogic/mcu-drivers/blob/master/cs40l25/AN0511R1_CS40L25_MCU_Driver_User_Guide.pdf)可知, ROM模式下虽然能振动但是能调的参数有限, 如果需要详细调参, 需要通过`firmware_converter.py`将`waveform firmware (.wmfw)`和配套的`.bin`固件转为`cs40l25_fw_img.c`和`cs40l25_fw_img.h`, 后续通过ESP32将`fw_img`写入`CS40L25`后才能获得更好的振动反馈行为。
 
 > [!CAUTION]
-由于CirrusLogic表示固件为不可公开的NDA内容，所以项目中的CS40L25 Firmware是由Surface Haptic Firmware逆向而来的。<br>
-逆向的方法可能不完全正确，因为触发的Click手感与实际体验的不同。<br>
+由于CirrusLogic表示固件为不可公开的NDA内容, 所以项目中的CS40L25 Firmware是由Surface Haptic Firmware逆向而来的。<br>
+逆向的方法可能不完全正确, 因为触发的Click手感与实际体验的不同。<br>
 这里仅提供一种猜测用的逆向方案。
 
 首先通过LessMSI提取出Haptic用固件`SurfaceTouchpadHaptic_2.9.139.bin`并保存: 
@@ -191,7 +191,7 @@ if __name__ == "__main__":
 - `payload_0.bin`是真正的固件payload<br>
 - `update_image_type_id=0c7bb439-599a-4b49-ba8b-083d98102638`
 
-然后从`payload_0.bin`去掉私有头，得到 `body_after_header.bin`: 
+然后从`payload_0.bin`去掉私有头, 得到 `body_after_header.bin`: 
 
 ```python
 import argparse
@@ -358,7 +358,7 @@ if __name__ == "__main__":
 
 > - 私有头长度: `0x818`<br>
 - `body_after_header.bin`大小: `0x193FF`<br>
-- 在payload早期位置还能看到一个很小的ASN.1 / PKCS#7样式片段，但它不是主haptic代码体。
+- 在payload早期位置还能看到一个很小的ASN.1 / PKCS#7样式片段, 但它不是主haptic代码体。
 
 从现有分析结果可以确认三个主区: 
 
@@ -385,9 +385,9 @@ if __name__ == "__main__":
 
 - `0x1330` 明确桥到 `0x8000` 和 `0xC000`
 - `0x1340` 延续桥链并携带 `0x1C00 / 0x1F2C00 / 0xF010`
-- `0x1380` 是大型 `AI` 聚合对象，统一引用桥接对象和 PM 锚点
+- `0x1380` 是大型 `AI` 聚合对象, 统一引用桥接对象和 PM 锚点
 
-将这些原始区域原样导出，同时新增一个兼容性的pseudo `WMFW`外壳: 
+将这些原始区域原样导出, 同时新增一个兼容性的pseudo `WMFW`外壳: 
 
 ```python
 import argparse
@@ -849,4 +849,4 @@ if __name__ == "__main__":
     main()
 ```
 
-通过这个程序可以获得到`SurfaceTouchpadHaptic_2.9.139_payload_0_body_after_header_pseudo.wmfw`，最后用公开`firmware_converter`再把pseudo `WMFW`导出为`json`和`fw_img`。
+通过这个程序可以获得到`SurfaceTouchpadHaptic_2.9.139_payload_0_body_after_header_pseudo.wmfw`, 最后用公开`firmware_converter`再把pseudo `WMFW`导出为`json`和`fw_img`。

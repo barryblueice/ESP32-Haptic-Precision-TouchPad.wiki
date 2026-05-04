@@ -1,8 +1,8 @@
-Mouse HID报文直接按照标准格式来就行，但是Original Mouse Mode只有X、Y和Button，没有Wheel位。触摸板在Original Mouse Mode下不支持滚轮。
+Mouse HID报文直接按照标准格式来就行, 但是Original Mouse Mode只有X、Y和Button, 没有Wheel位。触摸板在Original Mouse Mode下不支持滚轮。
 
 PTP Simulated Mouse Mode定义了滚轮和笔用于模拟鼠标滚轮操作。
 
-PTP HID报文定义了5个手指，其中一个手指如下: 
+PTP HID报文定义了5个手指, 其中一个手指如下: 
 
 ```c
 // -------- Finger 0 --------
@@ -100,7 +100,7 @@ typedef struct __attribute__((packed)) {
 } mouse_msg_t;
 ```
 
-关于XY坐标轴计算，有一点需要注意就是触摸板的Y轴是翻转的，需要通过计算将Y轴再次翻转为正常状态。
+关于XY坐标轴计算, 有一点需要注意就是触摸板的Y轴是翻转的, 需要通过计算将Y轴再次翻转为正常状态。
 
 ```c
 for (int id = 0; id < 5; id++) {
