@@ -1,10 +1,14 @@
+<img width="1646" height="1080" alt="image" src="https://github.com/user-attachments/assets/62c18fca-4e30-4de0-82df-305f0f221452" />
+
+***
+
 # **What's This?**
 
 Another touchpad hacking project, based on ESP32-S3 + Surface Laptop Studio 1964 Synaptics TouchPad.
 
  - Compatible with Microsoft Precision TouchPad (PTP) standard.
  - Supported Windows Touch Gesture.
- - Supported Taptic Engine.
+ - Supported Haptic Engine.
  - Supported feedback adjustment.
  - Supported USB/BLE/2.4G connection.
 
@@ -20,6 +24,8 @@ Also include a Dell Goodix fingerprint module, in order to support fingerprint f
 
 > [!TIP]
 > This project utilized AI-assisted development during its development process.
+
+### Hardware opensource link: [Oshwhub - ESP32 Haptic Precision Touchpad](https://oshwhub.com/barryblueice/esp32-haptic-precision-touchpad)
 
 #### **Application:**
 
@@ -90,7 +96,7 @@ Also include a Dell Goodix fingerprint module, in order to support fingerprint f
  -  Under BLE mode, Windows has recieved HID report, but most of gestures are unavailable, only a few gesture like 4 fingers tap can trigger.<br>
  Also, Windows Setting for PTP is unavailable under BLE mode.
  - Under BLE mode, PTP/Mouse Mode switching is unavailable, so BLE Mouse Mode will be default currently.
- - Due to a firmware issue with the CS40L25, the vibration feedback when pressed could be strange.
+ - ~~Due to a firmware issue with the CS40L25, the vibration feedback when pressed could be strange.~~ <br>Vibration feedback has already fixed through reverse-engineering firmware & control logic by Surface SAM and CS40L25 firmware.
 
 # Current Support System (already tested):
 
@@ -103,7 +109,14 @@ Also include a Dell Goodix fingerprint module, in order to support fingerprint f
 
 ***
 
+# About Solution Implementation
+
+Please go to [wiki page](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/wiki) for further detail.
+
+***
+
 # Related derivative projects:
 
  - [ESP32 Precision TouchPad](https://github.com/barryblueice/ESP32-Precision-TouchPad) - Previous project about hacking ELAN & Goodix TouchPad.
+ - [FluentGesture](https://github.com/barryblueice/FluentGesture) - Customizing gesture for Precision TouchPad.
  - [R-SODIUM Precision TouchPad Configurator](https://github.com/barryblueice/R-SODIUM-Precision-TouchPad-Configurator) - GUI Manager for R-SODIUM Precision TouchPad Product series.
