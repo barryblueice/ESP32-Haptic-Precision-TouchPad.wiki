@@ -2,851 +2,770 @@
 
 > [!CAUTION]
 由于CirrusLogic表示固件为不可公开的NDA内容, 所以项目中的CS40L25 Firmware是由Surface Haptic Firmware逆向而来的。<br>
-逆向的方法可能不完全正确, 因为触发的Click手感与实际体验的不同。<br>
+逆向的方法可能不完全正确, 具体原理为解包Surface Laptop Studio的驱动包后，从SAM控制器固件提取控制逻辑、CS40L25控制固件提取对应的waveform。经过多次调优后可以做到接近原厂的click手感。<br>
 这里仅提供一种猜测用的逆向方案。
 
-首先通过LessMSI提取出Haptic用固件`SurfaceTouchpadHaptic_2.9.139.bin`并保存: 
+> WIKI提到的所有逆向源码: https://github.com/barryblueice/mcu-drivers
+> Surface Laptop Studio 1964驱动包下载地址: https://www.microsoft.com/en-us/download/details.aspx?id=103505
+> LessMSI项目: https://github.com/activescott/lessmsi
 
-<img width="577" height="410" alt="image" src="https://github.com/user-attachments/assets/6bf95c89-2d5e-4d4f-b8de-3e465a340dae" />
+***
 
-接着从`UEFI/FMP capsule`提取出`payload`: 
+# 技术结论：
 
-```python
-import argparse
-import os
-import struct
-import sys
-import uuid
+Haptic Capsule 经过 FMP → MSS1 → SAML → CFU → Component 五层剥离后，得到 39,262 字节CS40L25 body。body 内含 167 个带 CRC16 的 DSP 写入块：前 137 块与 SDK 的 ext-boost 0A0603固件完全一致，后 30 块按原顺序合并为三个区域。
 
+| 用途 | 原块索引 | DSP 地址 | 实际写入字节 | 输出 |
+|---|---:|---:|---:|---|
+| VIBEGEN XM wavetable | 137–147 | `0x02800B60` | 2,408 | `tuning_0_02800b60.bin` |
+| VIBEGEN YM wavetable | 148–164 | `0x03400000` | 4,048 | `tuning_1_03400000.bin` |
+| CS40L25 WSEQ | 165–166 | `0x028016D0` | 452 | `tuning_2_028016d0.bin` |
 
-def parse_args(argv):
-    parser = argparse.ArgumentParser(
-        description="Extract image payloads from Surface firmware capsule binaries"
-    )
-    parser.add_argument(
-        "inputs",
-        nargs="+",
-        help="Input capsule .bin files",
-    )
-    parser.add_argument(
-        "--output-dir",
-        default="analysis/surface_capsule",
-        help="Directory for extracted outputs",
-    )
-    return parser.parse_args(argv[1:])
+参考 WMFW 将两个控制项的容量分别描述为 2,480 和 7,000 字节，而 Surface 更新包实际只写2,408 和 4,048 字节。项目导出的是**实际写入区域**，不会把尾部 72/2,952 字节补零。
 
+SAM Capsule 则包含两个不同的 512 KiB 固件变体。项目先恢复 `0x80000` 装载映射和 Thumb反汇编，再解压启动期 RAM，从 RAM 恢复 Touchpad/BuckBoost 状态表与 HID 描述符，同时从 ROM恢复 137+11+2 组内置 CS40L25 下载描述符、70/71 项初始化表、外部 Flash 双槽读取、mailbox触发和强度映射。控制结论由原始字节、SHA-256、跨变体匹配和回归测试共同约束。
 
-def ensure_dir(path):
-    os.makedirs(path, exist_ok=True)
+***
 
+# 提取过程：
 
-def read_u32(data, offset):
-    return struct.unpack_from("<I", data, offset)[0]
+## 1. CS40L25
 
+首先通过lessMSI等工具提取出SurfaceTouchpadHaptic_2.9.139.bin和SurfaceSAM_9.101.139.bin，前者包含了Microsoft对触摸板上CS40L25的控制固件，后者包括SAM对触摸板的控制逻辑。
 
-def read_u16(data, offset):
-    return struct.unpack_from("<H", data, offset)[0]
+通过[extract_surface.py](https://github.com/barryblueice/mcu-drivers/blob/master/tools/surface_firmware/extract_surface.py)提取后得到如下产物：
 
-
-def read_u64(data, offset):
-    return struct.unpack_from("<Q", data, offset)[0]
-
-
-def sanitize_name(path):
-    base = os.path.basename(path)
-    return os.path.splitext(base)[0]
-
-
-def write_file(path, data):
-    with open(path, "wb") as f:
-        f.write(data)
-
-
-def extract_capsule(path, output_dir):
-    data = open(path, "rb").read()
-    stem = sanitize_name(path)
-    base_dir = os.path.join(output_dir, stem)
-    ensure_dir(base_dir)
-
-    capsule_guid = uuid.UUID(bytes_le=data[0:16])
-    header_size = read_u32(data, 16)
-    flags = read_u32(data, 20)
-    capsule_image_size = read_u32(data, 24)
-
-    if capsule_image_size != len(data):
-        raise RuntimeError(
-            f"capsule size mismatch for {path}: header says 0x{capsule_image_size:X}, file is 0x{len(data):X}"
-        )
-
-    fmp_off = header_size
-    fmp_version = read_u32(data, fmp_off)
-    embedded_driver_count = read_u16(data, fmp_off + 4)
-    payload_item_count = read_u16(data, fmp_off + 6)
-
-    total_items = embedded_driver_count + payload_item_count
-    offsets = [
-        read_u64(data, fmp_off + 8 + i * 8)
-        for i in range(total_items)
-    ]
-
-    payloads = []
-    for idx in range(payload_item_count):
-        item_index = embedded_driver_count + idx
-        image_header_off = fmp_off + offsets[item_index]
-
-        image_header_version = read_u32(data, image_header_off)
-        update_image_type_id = uuid.UUID(bytes_le=data[image_header_off + 4:image_header_off + 20])
-        update_image_index = data[image_header_off + 20]
-        update_image_size = read_u32(data, image_header_off + 24)
-        update_vendor_code_size = read_u32(data, image_header_off + 28)
-        update_hardware_instance = read_u64(data, image_header_off + 32)
-        image_capsule_support = read_u64(data, image_header_off + 40)
-
-        payload_off = image_header_off + 48
-        payload_end = payload_off + update_image_size
-        payload = data[payload_off:payload_end]
-        vendor_code = data[payload_end:payload_end + update_vendor_code_size]
-
-        payload_prefix = payload[:64]
-        payloads.append(
-            {
-                "index": idx,
-                "image_header_off": image_header_off,
-                "image_header_version": image_header_version,
-                "update_image_type_id": str(update_image_type_id),
-                "update_image_index": update_image_index,
-                "update_image_size": update_image_size,
-                "update_vendor_code_size": update_vendor_code_size,
-                "update_hardware_instance": update_hardware_instance,
-                "image_capsule_support": image_capsule_support,
-                "payload": payload,
-                "vendor_code": vendor_code,
-                "payload_prefix_hex": payload_prefix.hex(),
-            }
-        )
-
-    summary_lines = []
-    summary_lines.append(f"input={path}")
-    summary_lines.append(f"capsule_guid={capsule_guid}")
-    summary_lines.append(f"header_size=0x{header_size:X}")
-    summary_lines.append(f"flags=0x{flags:X}")
-    summary_lines.append(f"capsule_image_size=0x{capsule_image_size:X}")
-    summary_lines.append(f"fmp_version={fmp_version}")
-    summary_lines.append(f"embedded_driver_count={embedded_driver_count}")
-    summary_lines.append(f"payload_item_count={payload_item_count}")
-    summary_lines.append(f"item_offsets={[hex(x) for x in offsets]}")
-    summary_lines.append("")
-
-    write_file(os.path.join(base_dir, "capsule_header.bin"), data[:header_size])
-
-    for payload_info in payloads:
-        idx = payload_info["index"]
-        payload_name = f"payload_{idx}.bin"
-        vendor_name = f"vendor_code_{idx}.bin"
-        write_file(os.path.join(base_dir, payload_name), payload_info["payload"])
-        write_file(os.path.join(base_dir, vendor_name), payload_info["vendor_code"])
-
-        summary_lines.append(f"[payload_{idx}]")
-        summary_lines.append(f"image_header_off=0x{payload_info['image_header_off']:X}")
-        summary_lines.append(f"image_header_version={payload_info['image_header_version']}")
-        summary_lines.append(f"update_image_type_id={payload_info['update_image_type_id']}")
-        summary_lines.append(f"update_image_index={payload_info['update_image_index']}")
-        summary_lines.append(f"update_image_size=0x{payload_info['update_image_size']:X}")
-        summary_lines.append(f"update_vendor_code_size=0x{payload_info['update_vendor_code_size']:X}")
-        summary_lines.append(f"update_hardware_instance=0x{payload_info['update_hardware_instance']:X}")
-        summary_lines.append(f"image_capsule_support=0x{payload_info['image_capsule_support']:X}")
-        summary_lines.append(f"payload_file={payload_name}")
-        summary_lines.append(f"vendor_code_file={vendor_name}")
-        summary_lines.append(f"payload_prefix_hex={payload_info['payload_prefix_hex']}")
-        summary_lines.append("")
-
-    with open(os.path.join(base_dir, "summary.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(summary_lines))
-
-    print(f"Extracted: {path}")
-    print(f"  output_dir={base_dir}")
-    for payload_info in payloads:
-        print(
-            f"  payload_{payload_info['index']}.bin size=0x{len(payload_info['payload']):X} "
-            f"type_id={payload_info['update_image_type_id']}"
-        )
-
-
-def main(argv):
-    args = parse_args(argv)
-    ensure_dir(args.output_dir)
-
-    for path in args.inputs:
-        extract_capsule(path, args.output_dir)
-
-
-if __name__ == "__main__":
-    main(sys.argv)
+```text
+targetbin/unpacked/
+├─ SurfaceTouchpadHaptic_2.9.139/
+│  ├─ component.cfu.payload.bin
+│  ├─ component.reassembled.bin
+│  ├─ component.body.bin
+│  ├─ offer0.bin
+│  ├─ offer1.bin
+│  ├─ signature.p7b
+│  └─ signed_content.bin
+└─ cs40l25/
+   ├─ haptic_blocks.json
+   ├─ tuning_0_02800b60.bin
+   ├─ tuning_1_03400000.bin
+   ├─ tuning_2_028016d0.bin
+   ├─ cs40l25_ext_boost_0A0603.core.wmfw
+   ├─ cs40l25_ext_boost_0A0603.surface.wmfw
+   ├─ sdk_core/
+   └─ sdk_surface/
 ```
 
-通过以上程序得到的payload相关信息: 
+`haptic_blocks.json` 记录每个块的 sequence、body 偏移、DSP 地址、长度、CRC16 和 payload SHA-256。三个 `tuning_*.bin` 是按地址连续合并的裸数据。
 
->- capsule header大小: `0x20`<br>
-- `payload_item_count=1`<br>
-- `payload_0.bin`是真正的固件payload<br>
-- `update_image_type_id=0c7bb439-599a-4b49-ba8b-083d98102638`
+### 1.1 解析 UEFI FMP 认证 Capsule
 
-然后从`payload_0.bin`去掉私有头, 得到 `body_after_header.bin`: 
+解析器先检查 FMP Capsule GUID：
 
-```python
-import argparse
-import os
-import struct
-import sys
-import uuid
-
-
-OID_PKCS7_DATA = bytes.fromhex("06092A864886F70D010701")
-
-
-def parse_args(argv):
-    parser = argparse.ArgumentParser(description="Analyze extracted Surface payload blobs")
-    parser.add_argument("inputs", nargs="+", help="payload_*.bin files")
-    parser.add_argument("--output-dir", default="analysis/surface_capsule", help="Output directory")
-    return parser.parse_args(argv[1:])
-
-
-def ensure_dir(path):
-    os.makedirs(path, exist_ok=True)
-
-
-def sanitize_name(path):
-    parent = os.path.basename(os.path.dirname(path))
-    base = os.path.splitext(os.path.basename(path))[0]
-    if parent:
-        return f"{parent}_{base}"
-    return base
-
-
-def read_der_length(data, offset):
-    first = data[offset]
-    if first < 0x80:
-        return first, 1
-    count = first & 0x7F
-    value = int.from_bytes(data[offset + 1:offset + 1 + count], "big")
-    return value, 1 + count
-
-
-def der_total_length(data, seq_offset):
-    if data[seq_offset] != 0x30:
-        raise ValueError("DER object does not start with SEQUENCE")
-    length, len_len = read_der_length(data, seq_offset + 1)
-    total = 1 + len_len + length
-    return total
-
-
-def find_pkcs7_sequence(data, search_start=0):
-    oid_pos = data.find(OID_PKCS7_DATA, search_start)
-    if oid_pos < 0:
-        return None
-    for back in range(oid_pos, max(-1, oid_pos - 64), -1):
-        if data[back] == 0x30:
-            try:
-                total = der_total_length(data, back)
-            except Exception:
-                continue
-            if back + total <= len(data):
-                return back, total, oid_pos
-    return None
-
-
-def parse_private_header(data):
-    if len(data) < 24:
-        return None
-    header_len = struct.unpack_from("<I", data, 0)[0]
-    version = struct.unpack_from("<I", data, 4)[0]
-    guid = uuid.UUID(bytes_le=data[8:24])
-    return {
-        "header_len": header_len,
-        "version": version,
-        "guid": str(guid),
-    }
-
-
-def write_file(path, data):
-    with open(path, "wb") as f:
-        f.write(data)
-
-
-def analyze_payload(path, output_dir):
-    data = open(path, "rb").read()
-    stem = sanitize_name(path)
-    base_dir = os.path.join(output_dir, stem)
-    ensure_dir(base_dir)
-
-    private_header = parse_private_header(data)
-    pkcs7_info = find_pkcs7_sequence(data, search_start=16)
-
-    summary = []
-    summary.append(f"input={path}")
-    summary.append(f"size=0x{len(data):X}")
-    summary.append("")
-
-    if private_header:
-        summary.append("[private_header]")
-        summary.append(f"header_len=0x{private_header['header_len']:X}")
-        summary.append(f"version=0x{private_header['version']:X}")
-        summary.append(f"guid={private_header['guid']}")
-        summary.append("")
-        header_len = min(private_header["header_len"], len(data))
-        write_file(os.path.join(base_dir, "private_header.bin"), data[:header_len])
-        write_file(os.path.join(base_dir, "body_after_header.bin"), data[header_len:])
-        summary.append("[body_after_header]")
-        summary.append(f"offset=0x{header_len:X}")
-        summary.append(f"size=0x{len(data[header_len:]):X}")
-        summary.append("")
-
-    if pkcs7_info:
-        seq_off, seq_len, oid_off = pkcs7_info
-        summary.append("[pkcs7]")
-        summary.append(f"sequence_offset=0x{seq_off:X}")
-        summary.append(f"sequence_length=0x{seq_len:X}")
-        summary.append(f"oid_offset=0x{oid_off:X}")
-        summary.append("")
-
-        write_file(os.path.join(base_dir, "pkcs7_blob.bin"), data[seq_off:seq_off + seq_len])
-
-        body_before = data[:seq_off]
-        body_after = data[seq_off + seq_len:]
-        write_file(os.path.join(base_dir, "before_pkcs7.bin"), body_before)
-        write_file(os.path.join(base_dir, "after_pkcs7.bin"), body_after)
-
-        summary.append("[body_regions]")
-        summary.append(f"before_pkcs7_size=0x{len(body_before):X}")
-        summary.append(f"after_pkcs7_size=0x{len(body_after):X}")
-        summary.append("")
-    else:
-        summary.append("pkcs7_not_found=true")
-        summary.append("")
-
-    with open(os.path.join(base_dir, "summary.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(summary))
-
-    print(f"Analyzed: {path}")
-    if private_header:
-        print(
-            f"  private_header len=0x{private_header['header_len']:X} "
-            f"version=0x{private_header['version']:X} guid={private_header['guid']}"
-        )
-        body_off = min(private_header["header_len"], len(data))
-        print(f"  body_after_header size=0x{len(data[body_off:]):X}")
-    if pkcs7_info:
-        seq_off, seq_len, _ = pkcs7_info
-        print(f"  pkcs7 sequence @ 0x{seq_off:X}, len=0x{seq_len:X}")
-        print(f"  trailing body size=0x{len(data) - (seq_off + seq_len):X}")
-    else:
-        print("  pkcs7 sequence not found")
-
-
-def main(argv):
-    args = parse_args(argv)
-    ensure_dir(args.output_dir)
-    for path in args.inputs:
-        analyze_payload(path, args.output_dir)
-
-
-if __name__ == "__main__":
-    main(sys.argv)
+```text
+6dcbd5ed-e82d-4c44-bda1-7194199ad92a
 ```
 
-获得到的信息: 
-
-> - 私有头长度: `0x818`<br>
-- `body_after_header.bin`大小: `0x193FF`<br>
-- 在payload早期位置还能看到一个很小的ASN.1 / PKCS#7样式片段, 但它不是主haptic代码体。
-
-从现有分析结果可以确认三个主区: 
-
-- `directory_xm`: `0x0F60..0x19FF`
-- `region_a_pm`: `0x1A00..0x7FFF`
-- `region_b_pm`: `0x8000..0x193FE`
-
-这三个区体现在: 
-
-- `directory_xm`
-- `region_a_pm`
-- `region_b_pm`
-
-目录区里的两个关键桥接对象: 
-
-- `BRIDGE_SAC_1330`
-- `BRIDGE_AC_1340`
-
-一个关键聚合对象: 
-
-- `TAIL_AI_1380`
-
-可以得知: 
-
-- `0x1330` 明确桥到 `0x8000` 和 `0xC000`
-- `0x1340` 延续桥链并携带 `0x1C00 / 0x1F2C00 / 0xF010`
-- `0x1380` 是大型 `AI` 聚合对象, 统一引用桥接对象和 PM 锚点
-
-将这些原始区域原样导出, 同时新增一个兼容性的pseudo `WMFW`外壳: 
-
-```python
-import argparse
-import json
-import os
-import struct
-from pathlib import Path
-
-
-def parse_args():
-    parser = argparse.ArgumentParser(description="Convert Surface SAML body to pseudo WMFW")
-    parser.add_argument("input", help="Path to body_after_header.bin")
-    parser.add_argument(
-        "--output-dir",
-        default="analysis/surface_capsule/pseudo_wmfw",
-        help="Output directory",
-    )
-    parser.add_argument(
-        "--dir-start",
-        type=lambda x: int(x, 0),
-        default=0x0F60,
-        help="Start of the secondary directory/object area",
-    )
-    parser.add_argument(
-        "--region-a-start",
-        type=lambda x: int(x, 0),
-        default=0x1A00,
-        help="Start of the first large region",
-    )
-    parser.add_argument(
-        "--region-b-start",
-        type=lambda x: int(x, 0),
-        default=0x8000,
-        help="Start of the second large region",
-    )
-    parser.add_argument(
-        "--firmware-id",
-        type=lambda x: int(x, 0),
-        default=0x535241,
-        help="Synthetic firmware id",
-    )
-    parser.add_argument(
-        "--firmware-revision",
-        type=lambda x: int(x, 0),
-        default=0x02098B,
-        help="Synthetic firmware revision",
-    )
-    parser.add_argument(
-        "--algorithm-id",
-        type=lambda x: int(x, 0),
-        default=0x535241,
-        help="Synthetic algorithm id for surfaced XM descriptors",
-    )
-    return parser.parse_args()
-
-
-def ensure_dir(path):
-    os.makedirs(path, exist_ok=True)
-
-
-def sanitize_stem(path):
-    p = Path(path)
-    parent = p.parent.name
-    stem = p.stem
-    return f"{parent}_{stem}" if parent else stem
-
-
-def write_bytes(path, data):
-    with open(path, "wb") as f:
-        f.write(data)
-
-
-def bytes_to_ascii(data):
-    return "".join(chr(b) if 32 <= b < 127 else "." for b in data)
-
-
-def le32(value):
-    return struct.pack("<I", value & 0xFFFFFFFF)
-
-
-def padded_ascii(text, include_length_bytes):
-    data = text.encode("utf-8")
-    pad = (4 - ((include_length_bytes + len(data)) % 4)) % 4
-    return data + (b"\x00" * pad)
-
-
-def build_info_text_block(text):
-    payload = text.encode("utf-8")
-    header = le32(0xFF000000) + le32(len(payload))
-    return header + payload
-
-
-def build_memory_block(block_type, start_offset, payload):
-    header_value = ((block_type & 0xFF) << 24) | (start_offset & 0xFFFFFF)
-    return le32(header_value) + le32(len(payload)) + payload
-
-
-def build_coeff_block(mem_type, start_offset, coeff_name, full_name, control_length):
-    block_header = ((mem_type & 0xFFFF) << 16) | (start_offset & 0xFFFF)
-
-    payload = bytearray()
-    coeff_name_bytes = coeff_name.encode("utf-8")
-    payload += struct.pack("<B", len(coeff_name_bytes))
-    payload += padded_ascii(coeff_name, 1)
-
-    full_name_bytes = full_name.encode("utf-8")
-    payload += struct.pack("<B", len(full_name_bytes))
-    payload += padded_ascii(full_name, 1)
-
-    # Zero description length. The parser consumes 4 bytes in this case.
-    payload += b"\x00\x00\x00\x00"
-
-    # Generic writable control type / flags.
-    payload += struct.pack("<H", 0x0004)
-    payload += struct.pack("<H", 0x0003)
-    payload += le32(control_length)
-
-    return le32(block_header) + le32(len(payload)) + payload
-
-
-def build_algorithm_block(algorithm_id, algorithm_name, descriptors):
-    payload = bytearray()
-    payload += le32(algorithm_id)
-
-    alg_name_bytes = algorithm_name.encode("utf-8")
-    payload += struct.pack("<B", len(alg_name_bytes))
-    payload += padded_ascii(algorithm_name, 1)
-
-    # Zero description length. Parser consumes 4 bytes total.
-    payload += b"\x00\x00\x00\x00"
-
-    payload += le32(len(descriptors))
-    for descriptor in descriptors:
-        payload += descriptor
-
-    return le32(0xF2000000) + le32(len(payload)) + payload
-
-
-def pack_u24_words_to_p32_bytes(words):
-    """
-    Invert wmfw_parser.unpack_memory(..., convert=True, from_mem_type='p32', to_mem_type='u24').
-
-    The parser path is:
-      file bytes -> 32-bit big-endian words -> per-word little-endian bytes
-      -> sequential 24-bit little-endian words
-
-    To reconstruct chosen 24-bit FW-ID words, build the desired sequential
-    24-bit little-endian byte stream first, then reverse each 4-byte chunk so
-    the parser's per-word byte extraction restores that stream.
-    """
-    padded_words = list(words)
-    while len(padded_words) % 4:
-        padded_words.append(0)
-
-    target_bytes = bytearray()
-    for word in padded_words:
-        target_bytes += bytes((
-            word & 0xFF,
-            (word >> 8) & 0xFF,
-            (word >> 16) & 0xFF,
-        ))
-
-    file_bytes = bytearray()
-    for off in range(0, len(target_bytes), 4):
-        chunk = target_bytes[off:off + 4]
-        file_bytes.extend(reversed(chunk))
-    return bytes(file_bytes)
-
-
-def build_fw_id_block_payload(firmware_id, firmware_revision, algorithm_id, xm_base, xm_size):
-    words = [
-        0x40000,      # core_id
-        0x30000,      # format_version
-        0x2,          # vendor_id
-        firmware_id,
-        firmware_revision,
-        xm_base,
-        xm_size,
-        0x0,          # ym_base
-        0x0,          # ym_size
-        0x1,          # number_of_algorithms
-        algorithm_id,
-        0x1,          # algorithm_version
-        xm_base,
-        xm_size,
-        0x0,
-        0x0,
-        0xBEDEAD,
-    ]
-    payload = pack_u24_words_to_p32_bytes(words)
-    return payload
-
-
-def build_wmfw_file(regions, firmware_id, firmware_revision, algorithm_id):
-    dir_region = next(region for region in regions if region["name"] == "directory_xm")
-
-    fw_id_payload = build_fw_id_block_payload(
-        firmware_id,
-        firmware_revision,
-        algorithm_id,
-        dir_region["start"],
-        dir_region["size"],
-    )
-
-    info_text = (
-        "Surface SAML pseudo WMFW generated from private MSS1/SAML payload. "
-        "This is synthetic compatibility output, not the original Microsoft WMFW."
-    ).encode("utf-8")
-
-    descriptors = [
-        build_coeff_block(
-            0x5,
-            0x0000,
-            "surface_dir_XM_struct_t",
-            "",
-            dir_region["size"],
-        ),
-        build_coeff_block(
-            0x5,
-            0x0000,
-            "DIRECTORY_BLOB",
-            "SURFACE_SAML_DIRECTORY_BLOB",
-            dir_region["size"],
-        ),
-        build_coeff_block(
-            0x5,
-            0x0420,
-            "TAIL_AI_BLOB",
-            "SURFACE_SAML_TAIL_AI_BLOB",
-            0x680,
-        ),
-        build_coeff_block(
-            0x5,
-            0x03D0,
-            "BRIDGE_SAC_1330",
-            "SURFACE_SAML_BRIDGE_SAC_1330",
-            0x10,
-        ),
-        build_coeff_block(
-            0x5,
-            0x03E0,
-            "BRIDGE_AC_1340",
-            "SURFACE_SAML_BRIDGE_AC_1340",
-            0x20,
-        ),
-        build_coeff_block(
-            0x5,
-            0x3F4,
-            "REGION_B_C000_WINDOW",
-            "SURFACE_SAML_REGION_B_C000_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x3F8,
-            "REGION_B_8000_HEAD",
-            "SURFACE_SAML_REGION_B_8000_HEAD",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x3FC,
-            "REGION_B_F002_WINDOW",
-            "SURFACE_SAML_REGION_B_F002_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x400,
-            "REGION_B_FE30_WINDOW",
-            "SURFACE_SAML_REGION_B_FE30_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x404,
-            "REGION_B_FEB8_WINDOW",
-            "SURFACE_SAML_REGION_B_FEB8_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x408,
-            "REGION_B_10000_WINDOW",
-            "SURFACE_SAML_REGION_B_10000_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x40C,
-            "REGION_B_10001_WINDOW",
-            "SURFACE_SAML_REGION_B_10001_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x410,
-            "REGION_A_4159_WINDOW",
-            "SURFACE_SAML_REGION_A_4159_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x414,
-            "REGION_A_4500_WINDOW",
-            "SURFACE_SAML_REGION_A_4500_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x418,
-            "REGION_A_55ED_WINDOW",
-            "SURFACE_SAML_REGION_A_55ED_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x41C,
-            "REGION_A_6009_WINDOW",
-            "SURFACE_SAML_REGION_A_6009_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x420,
-            "REGION_A_2000_WINDOW",
-            "SURFACE_SAML_REGION_A_2000_WINDOW",
-            0x40,
-        ),
-        build_coeff_block(
-            0x5,
-            0x424,
-            "REGION_A_2020_WINDOW",
-            "SURFACE_SAML_REGION_A_2020_WINDOW",
-            0x40,
-        ),
-    ]
-
-    algorithm_block = build_algorithm_block(
-        algorithm_id,
-        "SURFACE_SAML_HAPTIC",
-        descriptors,
-    )
-
-    blocks = [
-        le32(0x57464D57),                      # WMFW
-        le32(0x28),
-        le32((0x3 << 24) | (0x4 << 16) | 0x300),
-        le32(max(region["end"] for region in regions if region["memory"] == "xm_p32")),
-        le32(0x0),
-        le32(max(region["end"] for region in regions if region["memory"] == "pm32")),
-        le32(0x0),
-        le32(0x0),
-        le32(0x0),
-        le32(0x0),
-    ]
-
-    out = bytearray(b"".join(blocks))
-    out += le32(0xFF000000) + le32(len(info_text)) + info_text
-    out += build_memory_block(0x11, 0x0000, fw_id_payload)
-
-    for region in regions:
-        if region["name"] == "directory_xm":
-            out += build_memory_block(0x11, region["start"], region["data"])
-        elif region["name"] == "region_a_pm":
-            out += build_memory_block(0x10, region["start"], region["data"])
-        elif region["name"] == "region_b_pm":
-            out += build_memory_block(0x10, region["start"], region["data"])
-
-    out += algorithm_block
-    return bytes(out)
-
-
-def build_manifest(input_path, regions, pseudo_wmfw_name):
-    manifest = {
-        "input": input_path,
-        "region_count": len(regions),
-        "regions": [],
-        "pseudo_wmfw": pseudo_wmfw_name,
-    }
-    for region in regions:
-        manifest["regions"].append({
-            "name": region["name"],
-            "memory": region["memory"],
-            "start": region["start"],
-            "end": region["end"],
-            "size": region["size"],
-            "ascii_head": bytes_to_ascii(region["data"][:32]),
-            "bin_filename": region["bin_filename"],
-        })
-    return manifest
-
-
-def main():
-    args = parse_args()
-
-    data = Path(args.input).read_bytes()
-    ensure_dir(args.output_dir)
-
-    stem = sanitize_stem(args.input)
-    out_dir = Path(args.output_dir) / stem
-    raw_dir = out_dir / "raw_regions"
-    ensure_dir(out_dir)
-    ensure_dir(raw_dir)
-
-    if not (0 <= args.dir_start < args.region_a_start < args.region_b_start <= len(data)):
-        raise SystemExit("Invalid region boundaries")
-
-    regions = [
-        {
-            "name": "directory_xm",
-            "memory": "xm_p32",
-            "start": args.dir_start,
-            "end": args.region_a_start,
-        },
-        {
-            "name": "region_a_pm",
-            "memory": "pm32",
-            "start": args.region_a_start,
-            "end": args.region_b_start,
-        },
-        {
-            "name": "region_b_pm",
-            "memory": "pm32",
-            "start": args.region_b_start,
-            "end": len(data),
-        },
-    ]
-
-    for region in regions:
-        region["data"] = data[region["start"]:region["end"]]
-        region["size"] = len(region["data"])
-        region["bin_filename"] = f"{region['name']}_{region['start']:06X}_{region['size']:06X}.bin"
-        write_bytes(raw_dir / region["bin_filename"], region["data"])
-
-    pseudo_wmfw_name = f"{stem}_pseudo.wmfw"
-    pseudo_wmfw = build_wmfw_file(
-        regions,
-        args.firmware_id,
-        args.firmware_revision,
-        args.algorithm_id,
-    )
-    write_bytes(out_dir / pseudo_wmfw_name, pseudo_wmfw)
-
-    manifest = build_manifest(args.input, regions, pseudo_wmfw_name)
-    with open(out_dir / "manifest.json", "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
-
-    print(f"Generated: {out_dir}")
-    print(f"  pseudo_wmfw: {out_dir / pseudo_wmfw_name}")
-    for region in regions:
-        print(
-            f"  region {region['name']}: start=0x{region['start']:X} "
-            f"end=0x{region['end'] - 1:X} size=0x{region['size']:X}"
-        )
-
-
-if __name__ == "__main__":
-    main()
+然后按小端字段读取：
+
+```text
+offset 0x00  Capsule GUID                  16 bytes
+offset 0x10  HeaderSize, Flags, TotalSize  3 × u32le
+HeaderSize   FMP version/drivers/payloads  u32 + u16 + u16
+             FMP item relative offset      u64le
+item         FMP image header v2           40 bytes
+auth         MonotonicCount                 8 bytes
+cert         WIN_CERTIFICATE_UEFI_GUID      variable
+payload      MSS1 + SAML + CFU records
 ```
 
-通过这个程序可以获得到`SurfaceTouchpadHaptic_2.9.139_payload_0_body_after_header_pseudo.wmfw`, 最后用公开`firmware_converter`再把pseudo `WMFW`导出为`json`和`fw_img`。
+当前样本要求：
+
+- FMP 布局为 version 1、0 个 embedded driver、1 个 payload；
+- FMP image header 为 version 2；
+- vendor code 长度为 0；
+- 认证类型 GUID 为 `4aafd29d-68df-49ee-8aa9-347d375665a7`；
+- Capsule、FMP image 和认证区长度必须精确落到文件末尾。
+
+Haptic 样本的签名 payload 起始偏移为 `0x878`，MSS1 后的 SAML 起始为 `0x888`，CFU 起始为`0x8A1`。这些实际偏移用于复核样本，但代码仍由头部长度计算边界，不能直接把固定偏移推广到其他 Surface 固件。
+
+UEFI 认证区保存 raw ASN.1 SignedData；脚本补上 CMS ContentInfo 外壳后调用：
+
+```powershell
+openssl cms -verify -binary -inform DER -noverify ...
+```
+
+待验签数据是 `MSS1..文件末尾 || MonotonicCount 原始 8 字节`。`-noverify` 只跳过证书链信任验证，不跳过内容签名数学验证。
+
+### 1.2 解析 MSS1 和 SAML
+
+MSS1 使用：
+
+```c
+struct MSS1 {
+    char     magic[4];                 // "MSS1"
+    uint32_t header_size_le;           // 16
+    uint32_t firmware_version_le;      // Haptic: 0x0200098B
+    uint32_t lowest_supported_le;
+};
+```
+
+SAML 的公开 ABI 未在项目中假定。针对当前样本，解析器只使用并验证：
+
+```text
+SAML + 0x00  magic "SAML"
+SAML + 0x11  CFU 内容长度 u32le
+SAML + 0x15  版本 u32le，必须等于 MSS1 firmware_version
+SAML + 0x19  CFU offer/payload 流
+```
+
+其余 17 字节保留为原始证据，不给未知字段编造校验或协议名称。
+
+### 1.3 去掉 CFU 分帧并重组 Component
+
+每组 CFU 数据先有 16 字节 offer，随后是一系列记录：
+
+```c
+struct CfuRecord {
+    uint32_t component_offset_le;
+    uint8_t  length;              // 当前样本 1..16
+    uint8_t  data[length];
+};
+```
+
+关键点：`component_offset_le` 是重组 Component 内的偏移，不是 CS40L25 DSP 地址。
+
+解析器从空 `bytearray` 开始，逐条要求：
+
+```python
+address == len(reassembled_image)
+```
+
+因此地址空洞、覆盖、倒序或尾部截断都会立即失败。Haptic 每份载荷有 2,461 条记录，重组后Component 为 39,370 字节。样本有两组 offer/payload；两份重组镜像和 CFU record 编码必须逐字节相同。
+
+这一步输出：
+
+```text
+component.cfu.payload.bin  带 5 字节 record 头的单份 CFU payload
+component.reassembled.bin 去掉 CFU 头后恢复的连续 Component
+```
+
+不要在原始 Capsule 中直接搜索 WMFW magic：更新包根本不包含一个连续的 WMFW 文件，而且Component 数据每 1–16 字节就可能被一个 5 字节 CFU 头分隔。
+
+### 1.4 剥离 Component 头得到 Haptic body
+
+Component 开头读取五个 `u32le`：
+
+```c
+struct ObservedComponentHeader {
+    uint32_t header_size;       // 20
+    uint32_t observed_1;        // 1
+    uint32_t observed_2;        // 1
+    uint32_t extension_offset;  // Haptic: 0x18
+    uint32_t body_offset;       // Haptic: 0x6C
+};
+```
+
+必须满足：
+
+```text
+20 <= extension_offset < body_offset < component_size
+```
+
+Haptic body 为：
+
+```text
+component.reassembled.bin[0x6C:]
+size = 39,262 bytes
+```
+
+输出文件 `component.body.bin` 从 body 自身的偏移 0 开始，不再使用 Capsule 或 Component 坐标。
+
+### 1.5 解析 167 个 CS40L25 DSP 写入块
+
+body 总头：
+
+```c
+struct HapticBodyHeader {
+    uint32_t revision_register_le; // 0x02800010
+    uint32_t block_count_le;       // 167
+};
+```
+
+每个块：
+
+```c
+struct HapticBlockHeader {
+    uint32_t sequence_le;       // 必须从 0 连续递增
+    uint32_t dsp_address_le;    // CS40L25 总线地址
+    uint32_t payload_size_le;   // 1..240，当前要求 4 字节对齐
+    uint16_t crc16_le;          // 只覆盖 payload
+    uint8_t  payload[payload_size_le];
+};
+```
+
+CRC 使用 CRC16/CCITT-FALSE：
+
+```text
+poly   = 0x1021
+init   = 0xFFFF
+refin  = false
+refout = false
+xorout = 0
+```
+
+Python 等价实现：
+
+```python
+binascii.crc_hqx(payload, 0xFFFF) == stored_crc16
+```
+
+解析器还检查目标地址完整落在允许的 CS40L25 XM/PM/YM 窗口，最后一个块必须恰好结束于 body末尾。不能通过跳过坏块、忽略 CRC 或接受 trailing bytes 得到“尽可能多”的输出，因为那会让后续 waveform 地址和内容失去可信度。
+
+### 1.6 用 0A0603 参考固件划分 core 与 Surface 数据
+
+原始更新包没有 WMFW 元数据，只有 DSP 写入。项目用[mcu-driver](https://github.com/barryblueice/mcu-drivers)仓库参考文件：
+
+```text
+cs40l25/fw/prince_haptics_ctrl_ram_remap_ext_boost_0A0603.wmfw
+sha256 = 36598559aa663c95dc0140c7e737964547b89f39c4f0b8c6903d7715d0f1adae
+```
+
+参考 WMFW 经 `wmfw_parser` 和 `fw_block_list(..., 240, address_resolver("cs40l25"))` 转换为与目标相同的 `(absolute_address, payload)` 有序列表。随后严格要求：
+
+```python
+reference_writes == surface_writes[:len(reference_writes)]
+```
+
+比较包括 137 个块的数量、顺序、地址、长度和每个字节，不是只比较 firmware ID，也不是把最终内存拍平后比较。只有这个条件成立，项目才允许借用参考 WMFW 的 VIBEGEN 控制名称。
+
+HALO ID 表确认：
+
+```text
+firmware_id       = 0x1400E1
+firmware_revision = 0x0A0603
+algorithms        = 0xBD VIBEGEN, 0x111 DYNAMIC_F0
+```
+
+前 137 块是 core；剩余块 137–166 共 30 块，是 Surface 追加写入。
+
+### 1.7 按原始顺序合并连续块
+
+算法只在下一块地址恰好等于当前区域末尾时合并：
+
+```python
+if next_address == current_address + len(current_data):
+    current_data += next_data
+else:
+    start_new_region()
+```
+
+不能先按地址排序，也不能按地址去重，因为固件下载允许重复写和后写覆盖；改变顺序会改变设备
+最终状态。当前 30 块恰好合并成：
+
+```text
+0x02800B60 + 2408 bytes
+0x03400000 + 4048 bytes
+0x028016D0 +  452 bytes
+```
+
+### 1.8 为什么前两个区域能命名为 wavetable
+
+名称不是从 Surface 包字符串中搜索出来的，而是从已逐块精确匹配的 0A0603 WMFW 元数据借用。
+
+参考 HALO ID 表中 VIBEGEN 算法的基址：
+
+```text
+VIBEGEN algorithm id = 0xBD
+XM base word         = 723
+YM base word         = 0
+HALO u24 bytes/word  = 4
+```
+
+参考控制描述符：
+
+| 控制 | memory | start_offset | control_length | 绝对地址 |
+|---|---|---:|---:|---:|
+| `VIBEGEN_NUMBEROFWAVES` | XM u24 | 3 words | 4 | `0x02800B58` |
+| `VIBEGEN_WAVETABLE` | XM u24 | 5 words | 2,480 | `0x02800B60` |
+| `VIBEGEN_WAVETABLEYM` | YM u24 | 0 words | 7,000 | `0x03400000` |
+
+绝对地址计算：
+
+```text
+XM control = 0x02800000 + (VIBEGEN_XM_BASE + control_start_word) × 4
+YM control = 0x03400000 + (VIBEGEN_YM_BASE + control_start_word) × 4
+```
+
+因此 Surface 追加区域的起始地址与两个 wavetable 控制精确吻合。
+
+但必须区分“控制容量”和“本次写入长度”：
+
+| 控制 | 元数据容量 | Surface 实际写入 | 未写尾部 |
+|---|---:|---:|---:|
+| XM WAVETABLE | 2,480 | 2,408 | 72 |
+| YM WAVETABLEYM | 7,000 | 4,048 | 2,952 |
+
+项目没有证据证明未写尾部应为零、应继承 ROM，或属于本次有效 waveform。因此导出文件严格保持实际长度。`VIBEGEN_NUMBEROFWAVES` 地址也不在这 30 个 Surface 追加块中，不能仅根据文件大小反推出一个已验证的 waveform 数量。
+
+### 1.9 waveform解包内容
+
+- 两个 VIBEGEN wavetable 控制从起始地址开始的原始写入字节；
+- 每笔原始 DSP 地址、顺序、CRC 和 payload；
+- SAM 实际选择的按下/释放索引，例如 17/13、21/15、24/17、36/29；
+- 包含在 XM 数据中的表头和后续 24 位样本形态字节，全部原样保留；
+- 可重新装入的 `.surface.wmfw` 与 `fw_img_v2`，其 167 笔写入与原包一致。
+
+尚未可靠解出的内容：
+
+- 每个 waveform 的正式记录结构和完整边界；
+- 每条 waveform 的采样率、播放时基、循环/包络/振幅字段的厂商定义；
+- XM 描述信息如何引用 YM 数据的完整 ABI；
+- 索引 13、15、17、21、24、29、36、100 对应的独立可播放文件；
+
+所以正确术语是“提取 raw VIBEGEN wavetable 写入”，而不是“已导出标准音频 waveform”。如果要
+继续拆每条效果，下一步需要 VIBEGEN wavetable ABI、对应 `.hwt/.bin` 原始调参文件，或在硬件上
+逐索引播放并结合 DSP/总线 trace 验证边界。
+
+### 1.10 重建 WMFW 与 MCU 镜像
+
+`reconstruct_haptic()` 将 SDK 参考 WMFW 逐字节复制为 core 版本，再按原始顺序追加三个区域：
+
+```text
+XM u24 block type = 0x05, base = 0x02800000
+YM u24 block type = 0x06, base = 0x03400000
+
+WMFW block header word = type << 24 | (address - base) / 4
+block                  = u32le(header word) || u32le(length) || raw data
+```
+
+追加后的 `.surface.wmfw` 再由 SDK converter 生成 `fw_img_v2`：
+
+```powershell
+python -B tools/firmware_converter/firmware_converter.py `
+  fw_img_v2 cs40l25 `
+  targetbin/unpacked/cs40l25/cs40l25_ext_boost_0A0603.surface.wmfw `
+  --sym-input cs40l25/config/cs40l25_sym.h `
+  --generic-sym `
+  --block-size-limit 240 `
+  --binary-output `
+  --output-directory targetbin/unpacked/cs40l25/sdk_surface
+```
+
+验证器检查 fw_img magic、revision、firmware ID/revision、全部块、footer、Fletcher-32，并要求生成的 C 数组与二进制完全相同。
+
+## 2. SAM控制器
+
+准确来说主要是解包SAM控制器的振动相关控制逻辑。
+
+### 2.1 SAM Capsule 的 CFU 载荷不能去重
+
+SAM 外层仍使用 FMP/MSS1/SAML/CFU，但与 Haptic Capsule 有两个差别：
+
+- SAM 证书区已经包含完整 CMS ContentInfo，不需要补外壳；
+- 两组 offer 对应两个不同的 512 KiB body，不是重复载荷。
+
+`analyze_sam.py::parse_sam_pairs()` 对两个 offer 做固定版本匹配，逐条检查 CFU 地址连续，然后分别保留：
+
+| 字段 | variant 0 | variant 1 |
+|---|---|---|
+| offer | `020000b08b6500090100000004023c00` | `020000b08b6500090100000014023c00` |
+| CFU records | 32,871 | 32,871 |
+| Component | 525,932 bytes | 525,932 bytes |
+| body offset | `0x66C` | `0x66C` |
+| body | 524,288 bytes | 524,288 bytes |
+| body SHA-256 | `4f518e...e16c4` | `6b0880...3dce4` |
+
+输出 `body_0.bin` 和 `body_1.bin` 必须同时保留。offer 中 `0x04/0x14` 的平台语义尚未确认，不能擅自命名为 A/B 分区、debug/release 或 active/backup。
+
+### .恢复 `0x80000` 装载映射
+
+分析使用：
+
+```text
+runtime_address = body_file_offset + 0x00080000
+```
+
+证据包括：
+
+- variant 0 reset vector 为 `0x000E4D75`，最低位 1 表示 Thumb；
+- 启动代码把 `0x00080000` 写入 ARM VTOR `0xE000ED08`；
+- body 偏移 `0xDC20` 的 `ActuateHaptic` 字符串由 literal `0x0008DC20` 引用；
+- DSP 描述符内的数据指针在该映射下落入 body，并能提取出与 Haptic 包交叉匹配的数据。
+
+`make_elf()` 生成 `body_N.analysis.elf`：
+
+- ELF32、machine=ARM；
+- `.text` 虚拟地址 `0x80000`；
+- 原始 512 KiB body 原样放在文件偏移 `0x1000`；
+- entry 使用原 reset vector。
+
+ELF 只是让 LLVM 正确显示地址的分析包装，不是原厂 ELF，也不是刷写镜像。
+
+### 2.3 Thumb 反汇编和 reviewed ranges
+
+当 PATH 中有 LLVM objdump 时：
+
+```powershell
+llvm-objdump -d --triple=thumbv7m-none-eabi body_0.analysis.elf
+```
+
+`annotate()` 对 PC-relative literal load 补充实际 32 位 literal 值。完整线性输出写入`body_0.annotated.asm`；它会把数据池也解释成指令，因此不能直接把整个文件当成函数清单。
+
+项目另外维护已人工审阅的函数区间，例如：
+
+```text
+0xDCB5C..0xDCBA8  pre_download_prepare
+0xDCBC0..0xDCC4E  write_descriptor_array
+0xDCC4E..0xDCCC4  download_builtin_firmware
+0xDCCC4..0xDCD54  write_external_image_block
+0xDCD54..0xDCDB8  download_external_image
+0xDCDB8..0xDCDFA  apply_register_init_table
+0xDCDFA..0xDCF90  initialize_haptic_device
+0xDCFD8..0xDCFF2  trigger_mailbox_index
+0xDD086..0xDD0A0  set_press_index
+0xDD0A0..0xDD0BA  set_release_index
+```
+
+每段原始字节的 SHA-256 位于 `reviewed_functions.json`，对应反汇编位于`reviewed_functions.asm`。函数名是分析命名，不是恢复出的原始符号。
+
+### 2.4 结构扫描恢复内置 DSP 下载描述符
+
+`descriptor_groups()` 每 4 字节扫描一个三字段候选：
+
+```c
+struct SamDspDescriptor {
+    uint32_t payload_size_le;
+    uint32_t cs40l25_address_le;
+    uint32_t sam_source_pointer_le;
+};
+```
+
+候选必须同时满足：
+
+- `0 < size <= 240` 且 4 字节对齐；
+- source pointer 完整落在 `[0x80000, 0x100000)` body 映射；
+- DSP 地址完整落在允许的 CS40L25 内存窗口；
+- 相邻描述符必须相差 12 字节。
+
+所有候选按连续性分组后，当前两个变体都必须得到精确布局：
+
+```text
+[137 core descriptors, 11 wave descriptors, 2 WSEQ descriptors]
+```
+
+如果分组长度不是 `[137, 11, 2]`，脚本拒绝该样本，避免把偶然看起来像地址的数据池解释为固件表。
+
+写入器 `0xDCBC0` 的线上格式由机器码确认：
+
+```text
+big_endian_u32(cs40l25_address) || payload
+```
+
+每一项同时导出：
+
+```text
+surface/analysis/sam_control/variant_N/dsp_blocks/*.bin
+surface/analysis/sam_control/variant_N/dsp_blocks/*.i2c.bin
+surface/analysis/sam_control/variant_N/builtin_write_sequence.json
+```
+
+`.i2c.bin` 已包含 4 字节大端目标地址，可直接用于审计 SAM 将传给底层总线包装的数据，但不能脱离上电、锁、重试和设备上下文就裸发到硬件。
+
+### 2.5 用独立 Haptic 包交叉验证内置固件
+
+SAM core 的 137 个描述符逐项与独立 Haptic 0A0603 的前 137 块比较：
+
+```python
+sam.dsp_address == haptic.address
+sam.size        == haptic.size
+sam.payload     == haptic.payload
+```
+
+结果：
+
+- 地址和大小 137/137 一致；
+- 内容 132/137 一致；
+- 差异索引为 `0、11、12、54、90`；
+- SAM HALO ID 表给出的 revision 是 0A0601；
+- 两个 WSEQ 块与独立 Haptic 0A0603 逐字节相同。
+
+这一步同时验证了表结构、地址映射和数据指针，但也证明不能把 SAM 内置固件标成 0A0603。
+
+### 2.6 恢复启动期 RAM 解压算法
+
+状态表和 HID 描述符不全在 512 KiB body 的明文 ROM 区，而是在启动时解压到 RAM。
+`extract_sam_control.py::decode_startup()` 从两个变体各自的启动分发表读取：
+
+```text
+variant 0 table = 0xE755C
+variant 1 table = 0xE915C
+```
+
+表中先列出需要清零的 RAM 区，然后有两个压缩段记录。压缩算法由 variant 0 的
+`0x9527E` Thumb 代码转录；`decompress()` 保留重叠 back-reference 的逐字节复制语义。
+
+每个 token 的当前转录规则：
+
+```text
+token low 2 bits  → literal length selector
+    nonzero       → literals = selector - 1
+    zero          → literals = next_byte + 2
+
+token high nibble → match length selector
+    0             → no match
+    1..14         → copy selector + 2 bytes
+    15            → copy next_byte + 17 bytes
+
+distance low      → next byte
+distance high     → token bits 2..3；值 3 时再取一个扩展字节
+```
+
+back-reference 必须满足 `0 < distance <= len(output)`，输出有 2 MiB 硬上限，任何截断、非法距离
+或越界都失败。当前恢复结果：
+
+| 目标 RAM | variant 0 压缩 | variant 1 压缩 | 解压长度 |
+|---:|---:|---:|---:|
+| `0x0011DDB0` | 5,178 | 5,184 | 23,101 |
+| `0x00001BB8` | 10 | 10 | 800 |
+
+解压文件和压缩原文均保存在 `surface/analysis/sam_control/variant_N/`，便于独立重放和哈希验证。
+
+### 2.7 从 RAM 恢复对象和状态表
+
+解压后的主 RAM 以 `0x11DDB0` 为基址。对象记录当前观察为 33 字节；关键字段：
+
+```text
+object + 0x00  name pointer u32le
+object + 0x14  state count u8
+object + 0x15  state table pointer u32le（未对齐）
+```
+
+状态项为 14 字节：
+
+```c
+struct StateEntry {
+    uint16_t id_le;
+    uint32_t name_pointer_le;
+    uint32_t handler_thumb_pointer_le;
+    uint32_t child_object_pointer_le;
+} __packed;
+```
+
+BuckBoost 对象位于 RAM `0x11E5E4`，恢复出：
+
+```text
+POWER_OFF → 0xDC5EE
+LOW_POWER → 0xDC71E
+HIGH_POWER → 0xDC856
+```
+
+Touchpad 对象位于 RAM `0x123444`，恢复出：
+
+```text
+PWR_OFF → 0xD6BD4
+PWR_ON → 0xD6C36
+INITIALIZE → 0xD6CBA
+NORMAL → 0xD6F98
+DEEP_SLEEP → 0xD7100
+ERROR → 0xD71EE
+FWUPDATE → 0xD72DC
+```
+
+脚本要求状态名称序列完整匹配预期；这比只在 ROM 搜索 `POWER_OFF` 或 `NORMAL` 字符串更可靠，
+因为处理器地址来自运行时对象表。
+
+### 2.8 恢复 HID Intensity Feature Report
+
+`touchpad_hid()` 在解压 RAM 中查找唯一的 Touchpad 顶层 collection，并按 HID short item 长度和
+Collection/End Collection 深度解析，不能只做字节串截取。
+
+恢复的强度子集合：
+
+```text
+05 0E 09 01 A1 02 85 D1 09 23 15 00 25 64 75 08 95 01 B1 02 C0
+```
+
+含义：
+
+```text
+Usage Page       = 0x0E Haptics
+Usage            = 0x01 Simple Haptics Controller
+Report ID        = 0xD1
+Usage            = 0x23 Intensity
+Logical Min/Max  = 0 / 100
+Report Size      = 8 bits
+Report Count     = 1
+Feature          = Data, Variable, Absolute
+```
+
+完整 Touchpad collection 为 692 字节。脚本要求强度 fragment 在 collection 中恰好出现一次，
+并输出原始 descriptor、字段索引和解析项。
+
+### 2.9 恢复初始化表和 I2C 设备表
+
+两个 CS40L25 初始化表位于 variant 0 ROM：
+
+```text
+0x841EC → 71 entries
+0x8442C → 70 entries
+```
+
+每项已经是线上大端字节序：
+
+```text
+register:u32be || value:u32be
+```
+
+以八个零字节结束。脚本重新读取 body，要求导出的连续 wire bytes 后面紧跟全零 terminator，
+然后生成：
+
+```text
+init_000841ec.i2c.bin
+init_0008442c.i2c.bin
+init_register_tables.json
+```
+
+I2C 设备表的当前已导出项为 29 字节定长记录，表项地址：
+
+```text
+0x83D20 + device_index × 29
+```
+
+从对象构造和底层 `address << 1` 交叉确认：
+
+| index | name | 7-bit | wire write/read |
+|---:|---|---:|---:|
+| 17 | `HAPTIC_DRIVER` | `0x43` | `0x86 / 0x87` |
+| 19 | `BUCK_BOOST` | `0x60` | `0xC0 / 0xC1` |
+
+表中还保留 lock wait、transfer wait、retry count/delay 的原始数值；其物理时间单位尚未证明。
+
+### 2.10 提取控制区域与跨变体匹配
+
+`extract_sam_control.py` 从 variant 0 导出 18 个上下文区域，包括：
+
+```text
+touchpad_lifecycle_state_machine
+platform_context_gpio_policy
+buckboost_state_machine
+cs40l25_download_runtime
+external_flash_slots
+host_command_dispatch_context
+hid_report_dispatch_context
+external_image_reader
+buckboost_i2c_control
+i2c_transfer_context
+gpio_mmio_context
+flash_access_context
+startup_decompressor
+...
+```
+
+每个 `.asm` 头都明确标注“contains code AND data”。随后对 60 个已标注函数做 variant 1 匹配：
+
+1. 将直接 branch target、PC-relative immediate 等重定位相关部分规范化；
+2. 用最多前 24 条规范化指令寻找候选；
+3. 多候选时用 RAM literal 或所指 8 字节寄存器包消歧；
+4. 只有完整规范化指令序列相同时才记录 `whole_normalized_sequence_equal=true`。
+
+这是重定位不敏感的候选匹配，不是源代码语义等价证明。variant 1 原始调用目标仍保留在
+`matched_function_candidates.asm` 中。
+
+### 2.11 恢复初始化、外部回退和触发控制链
+
+`initialize_cs40l25` 的已确认主路径：
+
+```text
+platform_initialize / power preparation
+  → pre_download_prepare
+      write 0x00000020 = 0x5A000000
+      write 0x02800190 = 1
+      wait(raw=15)
+  → choose init table
+      platform selector >= 2 → 0x841EC / 71 entries
+      otherwise              → 0x8442C / 70 entries
+  → if external image context is usable
+      read external header and attempt every block
+    on unavailable/failure
+      download builtin core 137 + wave 11 + WSEQ 2
+  → optional platform write 0x028018DC = 1
+  → write 0x02BC1000 = 0x00000101 to enable DSP
+  → write press/release indices and other runtime controls
+```
+
+外部镜像 reader 从 8 字节总头读取块数，逐个读取 14 字节 Haptic block 头和 payload，与独立
+Haptic body 格式一致。底层回调最终从 SAM Flash 双槽读取：
+
+```text
+slot A = 0x0818F000
+slot B = 0x0819F000
+observed slot size = 0x10000
+```
+
+当前没有设备运行时槽内容，不能断言现场运行的是 0A0601 还是外部 0A0603。
+
+索引触发：
+
+```c
+trigger_index(ctx, index) {
+    // 线上 8 字节：大端地址 + 大端 u32 值
+    packet = 00 01 30 20  00 00 00 index;
+    return bus_write(ctx, packet, 8);
+}
+```
+
+目标 `0x00013020` 是 CS40L25 DSP mailbox。该函数自身只写入，不包含完成 ACK 轮询；上层
+`manual_trigger_power_bracket` 负责平台需要时的供电准备、触发后等待和电源模式切换。
+
+### 2.12 穷举恢复强度映射
+
+`analyze_haptic_policy.py` 对 variant 0 地址 `0xD859A` 的映射逻辑穷举全部 256 个 8 位输入，
+并用九个边界点检查机器码分支：
+
+| Intensity | press index | release index | status |
+|---:|---:|---:|---:|
+| 0 | 100 | 100 | `0x80000000` |
+| 1–38 | 17 | 13 | `0x80000000` |
+| 39–63 | 21 | 15 | `0x80000000` |
+| 64–88 | 24 | 17 | `0x80000000` |
+| 89–100 | 36 | 29 | `0x80000000` |
+| 101–255 | 保持原输出 | 保持原输出 | `0x8300001F` |
+
+Set Feature 调用链：
+
+```text
+0xD9464 report D1 set dispatch
+  → 0xD7ED4 context dispatch
+  → ctx+0x34
+  → 0xD8530 set_intensity_setting
+  → 0xD859A setting_to_two_indices
+  → 0xDD086 write press index to 0x0280167C
+  → 0xDD0A0 write release index to 0x0280168C
+```
+
+这证明强度是通过选择两个 waveform index 分档，而不是把 0–100 直接写成线性振幅。设置 0
+映射到 index 100，但没有解码 index 100 的 waveform 内容，所以不能仅凭映射断言它必定静音。
+
+### 2.13 恢复 BuckBoost 与故障状态机
+
+BuckBoost 虚表从解压 RAM `0x11E900` 恢复，关键 `boost_set_parameter` 作用于 I2C `0x60`：
+
+```text
+parameter must be < 0x9FED
+read register 0x02 and require GO bit clear
+q = parameter / 20
+write reg 0x00 = q & 7
+write reg 0x01 = (q >> 3) & 0xFF
+write reg 0x02 = 1
+```
+
+默认参数 `0x3520 = 13600`，得到 `q=680 (0x2A8)`，写入：
+
+```text
+00 00
+01 55
+02 01
+```
+
+POWER_OFF/LOW_POWER/HIGH_POWER 处理器结合 GPIO 边沿、CS fault、boost fault、系统事件和定时器决定供电保持与降功耗。
