@@ -1,3 +1,7 @@
+<img width="1646" height="1080" alt="image" src="https://github.com/user-attachments/assets/62c18fca-4e30-4de0-82df-305f0f221452" />
+
+***
+
 # **这是什么？**
 
 又一个触摸板破解项目。基于ESP32-S3 + Surface Laptop Studio 1964 Synaptics TouchPad。
@@ -20,6 +24,8 @@
 
 > [!TIP]
 > 这个项目在开发的过程中使用了AI辅助开发。
+
+### 硬件开源地址: [Oshwhub - 基于ESP32的三模精确式压感触摸板](https://oshwhub.com/barryblueice/esp32-haptic-precision-touchpad)
 
 #### **应用:**
 
@@ -53,7 +59,7 @@
 
 ### 基础功能
 - [x] Microsoft精确式触摸板握手
-- [x] **从Mouse Mode（仅单指）切换到Absolute Mode（支持多指**
+- [x] **从Mouse Mode (仅单指) 切换到Absolute Mode (支持多指)**
 
 ### 触摸支持
 - [x] 单指触摸
@@ -66,7 +72,7 @@
 - [x] 左键 & 右键支持
 
 ### 兼容性
-- [x] 添加HID端口以支持Mouse Mode兼容（适用于不支持PTP的老系统/BIOS, 如Windows 7/XP）
+- [x] 添加HID端口以支持Mouse Mode兼容 (适用于不支持PTP的老系统/BIOS, 如Windows 7/XP) 
 - [x] PTP模拟Mouse Mode支持
 
 ### 无线模式
@@ -80,30 +86,37 @@
 - [x] 压感调整原理破解
   - [x] CS40L25 SDK适配
   - [x] ROM模式下触发振动
-  - [x] 特定waveform固件优化触觉反馈（实验性）
+  - [x] 特定waveform固件优化触觉反馈 (实验性) 
 - [x] 压感支持
-  - [x] 单击敏感度（实验性）
-  - [x] 触觉点击和强度调整（实验性）
-  - [ ] 触觉反馈和强度控制（后续可能支持）
+  - [x] 单击敏感度 (实验性) 
+  - [x] 触觉点击和强度调整 (实验性) 
+  - [ ] 触觉反馈和强度控制 (后续可能支持) 
 
-# 目前仍然存在的问题: 
+# 目前仍然存在的问题：
  - 在蓝牙模式下, Windows接受到并正确解析了HID报文, 但是手势处于不可用的状态。只有很小一部分手势例如四指轻触可以识别到。<br>
 同时, 在蓝牙模式下目前Windows依旧不支持PTP设置。
  - 蓝牙模式下暂时不支持PTP/Mouse Mode切换, 所以目前默认只使用BLE Mouse模式。
- - 由于CS40L25的固件问题, 按下的振动反馈比较奇怪。
+ - ~~由于CS40L25的固件问题, 按下的振动反馈比较奇怪。~~ <br>手感问题已基本解决，是由于firmware解包和SAM控制逻辑不正确导致。
 
-# 目前支持的系统（已经过测试）: 
+# 目前支持的系统 (已经过测试) ：
 
- - Windows XP （鼠标模式）; 
- - Windows 7 （鼠标模式）; 
- - Windows 10/11（精确式触摸板模式）; 
- - Ubuntu 22.04及更新版本系统（精确式触摸板模式）; 
- - Color OS 17 （基于Android 16）, 测试设备为一加Ace2（精确式触摸板模式）; 
- - HP / MSI BIOS（鼠标模式）
+ - Windows XP  (鼠标模式) ; 
+ - Windows 7  (鼠标模式) ; 
+ - Windows 10/11 (精确式触摸板模式) ; 
+ - Ubuntu 22.04及更新版本系统 (精确式触摸板模式) ; 
+ - Color OS 17  (基于Android 16) , 测试设备为一加Ace2 (精确式触摸板模式) ; 
+ - HP / MSI BIOS (鼠标模式) 
+
+***
+
+# 关于方案实现：
+
+可前往[wiki page](https://github.com/barryblueice/ESP32-Haptic-Precision-TouchPad/wiki)了解更多内容。
 
 ***
 
 # 相关的衍生计划:
 
  - [ESP32 Precision TouchPad](https://github.com/barryblueice/ESP32-Precision-TouchPad) - 上一代关于ELAN & Goodix TouchPad破解的项目。
+ - [FluentGesture](https://github.com/barryblueice/FluentGesture) - 专用于精确式触摸板的手势自定义桌面端APP。
  - [R-SODIUM Precision TouchPad Configurator](https://github.com/barryblueice/R-SODIUM-Precision-TouchPad-Configurator) - R-SODIUM触摸板产品系列的GUI设置软件。
